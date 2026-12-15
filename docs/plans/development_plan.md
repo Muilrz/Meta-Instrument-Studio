@@ -1,4 +1,4 @@
-# MetaInstrumentStudio 开发计划（v0.2.9）
+# MetaInstrumentStudio 开发计划（v0.3.0）
 
 - 状态：草案，待评审
 - 日期：2026-11-05
@@ -14,6 +14,7 @@
   - v0.2.7（2026-11-08）：依据 ADR-0002 采用 DeerFlow Backend + MIS 自研 React UI / Backend；P2 改为 DeerFlow 优先集成验证，失败才评估替代方案；同步 P3/P5 与运行接口边界
   - v0.2.8（2026-11-08）：补充 P4/P5 经验治理持久化对象、审核审计关系及 MemoryUsageEvent 幂等验收；不扩大 P1 范围
   - v0.2.9（2026-11-08）：明确 Context 原生复用 + 轻量 MIS Brief、DeerMem 受控候选抽取/去重/整合复用与回退；不扩大 P1，不修改 A2/C2
+  - v0.3.0（2026-12-15）：按负责人确认的需求清单 A12 调整 P4/P5/P7：知识库以精选外部资料和实验室文档为主，P4 增加外部资料入库；C2 评分、成熟度、自动生命周期推迟启用，P4/P5 只做有效性保护、人工管理和使用事件记录，P7 评估是否启用评分；自进化以评测驱动的离线 harness 改进为主线
 - 依据：
   - [`docs/architecture.md`](../architecture.md)：目标架构
   - [`docs/research/MIS_Open_Source_Baseline_Research_2026-11-01.md`](../research/MIS_Open_Source_Baseline_Research_2026-11-01.md)：开源 baseline 选型调研
@@ -73,13 +74,22 @@ P0 建立一个固定的 **Raman 仪器方案任务包**，作为后续所有阶
 | 业务记录（项目、需求、任务、产物、证据、方案、测试结果） | P1 | PostgreSQL，`mis` schema |
 | Agent 运行状态（进度、断点、消息） | P2/P3 | PostgreSQL，独立 schema |
 | Trace 与预算记录（Skeleton / Payload 分表，Hash 去重） | P3 | PostgreSQL `trace` schema；OpenTelemetry Trace + GenAI Semantic Conventions；关键业务 Span 100% 采集，保留策略遵循 C1 |
-| 经验晋升池、评分、使用事件、评分历史、生命周期和人工审核记录 | P3 契约与候选事件；P4 基础设施；P5 审核与管理；P7 测试反馈 | PostgreSQL `knowledge` schema，遵循 A2/C2 |
-| 知识库及向量索引（实验室知识 + 经验记忆共同检索） | P4 | PostgreSQL `knowledge` schema + pgvector；D5 仅决定连接器方案，不改变统一知识库存储边界 |
+| 经验晋升池、有效性、使用事件和人工审核记录（评分、评分历史、自动生命周期推迟启用，A12） | P3 契约与候选事件；P4 基础设施；P5 审核与管理；P7 测试反馈与评分启用评估 | PostgreSQL `knowledge` schema，遵循 A2/A12/C2 |
+| 知识库及向量索引（实验室文档、精选外部资料 + 经验记忆共同检索） | P4 | PostgreSQL `knowledge` schema + pgvector；D5 仅决定连接器方案，不改变统一知识库存储边界 |
 | 外部调用缓存 | P4 | PostgreSQL 表 |
 | 原始文件（PDF、网页快照） | P4 | 本地文件夹，数据库存路径和哈希 |
 | 用户与登录 | P5 | PostgreSQL |
 
 详细说明见 [ADR-0001 存储总览](../adr/0001-repo-structure-and-stack.md#存储总览)。
+
+### 0.5 Agent 效果改进的主线（A12）
+
+改进 Agent 效果主要靠评测驱动的离线 harness 改进（A6/A8），经验记忆只是辅助线索：
+
+- **评测集**：按[评测集构建指南](../design/evaluation_set_guide.md)分批建设，与基准任务包并行维护，留出集不参与改进。
+- **回归门槛**：从 P3 起，每次修改 Prompt、Skill、模型或 Runtime / Adapter 配置，都要跑基准任务包和评测集开发集，对比前后结果；退步项要说明原因，经人工批准后才能发布。
+- **定位与转题**：确认的错误按 Trace 定位原因；是否转成新考题由人决定（A8），新题按版本规则加入，不修改已用于验收的版本。
+- 各阶段的评测集规模和里程碑在阶段任务说明中细化。
 
 ---
 
@@ -189,7 +199,7 @@ P1 与 P2 可以部分并行：P2 的 Spike 可以先用 P1 的草稿 schema。P
 
 **目标**：按照已接受的 [ADR-0002](../adr/0002-agent-runtime-and-integration.md)，验证 DeerFlow Backend + MIS 自研 UI / Backend 路线。路线已确定，集成能力尚待验证；**Spike 代码允许丢弃，不视为正式业务实现**。
 
-**设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A11、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
+**设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A12、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
 
 ```text
 DeerFlow 为 V1 已确认技术路线
@@ -215,7 +225,7 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - 独立部署 DeerFlow Backend，锁定上游 release / 完整 commit、依赖、镜像 digest 和配置版本；通过官方扩展和 MIS Adapter 集成，不 Fork 前端，不直接修改核心执行引擎。
 - 配置 Project Copilot / Lead Agent 和 Lab、Research、Procurement 三个 SubAgent。Specialist 不直接通信，返回结构化产物；MIS 定义 Brief、依赖、预算和接收条件，DeerFlow 提供执行调度。
 - 最小 MIS Context Builder 仅作为业务 Brief 组装器；SubAgent 隔离、Summarization 和文件卸载使用 DeerFlow 原生机制，验证压缩后硬约束与 Evidence ID 保持。
-- 禁用/隔离默认 MemoryMiddleware 对正式长期记忆的自动写入/读回/隐藏注入；在临时候选区验证 DeerMem 抽取、去重、可选整合能否通过公开扩展/薄 Adapter 安全复用（无正式库写入），并记录样例、误合并、跨项目泄漏、来源保留和轻量回退方案；不提前实现 P4 评分与生命周期引擎。
+- 禁用/隔离默认 MemoryMiddleware 对正式长期记忆的自动写入/读回/隐藏注入；在临时候选区验证 DeerMem 抽取、去重、可选整合能否通过公开扩展/薄 Adapter 安全复用（无正式库写入），并记录样例、误合并、跨项目泄漏、来源保留和轻量回退方案；不实现评分与生命周期引擎（按 A12 推迟启用）。
 - AgentArtifact 输出经 schema、Evidence、单位、量纲和硬约束检查，通过 Project Service 幂等写入；注入部分失败、重复回调、预算超限和恢复场景。
 - 最小 MIS Backend / BFF + React 验证页：独立调用、REST / SSE 转换、MIS Thread / Run / Task 与上游 ID 映射、等待用户、回答与恢复；前端不使用上游接口或事件格式作为产品契约。
 - 以 A4 验证持久暂停、回答产生 user_decision Evidence、重启恢复及重复回答幂等；用 PostgreSQL 独立 `runtime` schema 验证 Checkpoint，不以 SQLite / 内存通过正式门槛。
@@ -261,13 +271,13 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - 最小交互入口：CLI
 - **MIS Backend / BFF 最小 REST / SSE**：读取项目、需求版本、Brief、Artifact、证据和 Plan；启动、查询、取消运行及提交 A4 回答以恢复执行。Adapter 隔离上游 ID / 事件，前端不直连 DeerFlow；需求编辑、方案采纳等产品写接口留到 P5
 - **只读查看页面**：项目概览、需求版本、任务与 Agent 进度、Artifact 列表、证据链（从 Plan 结论点到原文片段）、Plan 内容和规则检查结果、Trace 树与 Span 详情（可定位到 Artifact、Evidence、InstrumentPlan）、**经验事件流和候选经验**。使用 MIS 自研 React + TypeScript，不使用或扩展 DeerFlow Next.js UI；只读展示业务资料，A4 提问回答通过 BFF 最小交互完成，正式编辑留到 P5
-- **经验触发事件的记录**：按需求清单 A2 记录其中 4 类触发事件（用户纠正、用户回答提问、同类问题反复出现、项目复盘）并利用 P2 验证通过的 DeerMem 提取适配器（不可安全复用时使用轻量回退）生成候选经验，只进候选区、不得自动晋升；“测试失败”到 P7 才有。本阶段不做去重和晋升；建立 C2 相关数据契约，区分候选经验触发事件与供评分使用的 MemoryUsageEvent，后者的持久化与评分在 P4 实现
+- **经验触发事件的记录**：按需求清单 A2 记录其中 4 类触发事件（用户纠正、用户回答提问、同类问题反复出现、项目复盘）并利用 P2 验证通过的 DeerMem 提取适配器（不可安全复用时使用轻量回退）生成候选经验，只进候选区、不得自动晋升；“测试失败”到 P7 才有。本阶段不做去重和晋升；建立 C2 相关数据契约，区分候选经验触发事件与经验使用事件 MemoryUsageEvent，后者的持久化在 P4 实现，计分待 C2 评分启用（A12）
 - **用户纠正的入口**：命令行提供纠正某条结论的命令，写入 P1 定义的 `UserCorrection`
 
 **范围外**
 
 - 真实检索、搜索和厂商 API
-- 可编辑的正式产品界面和完整经验评分管理界面（P5）
+- 可编辑的正式产品界面和经验审核与管理界面（P5）
 - Stage 2
 
 **验收标准**（对应调研报告第 7 节的 8 项验证）
@@ -295,14 +305,15 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 **范围内**（按调研报告第 3 节的建议，每类先接一个）
 
 - **Lab Knowledge**：RAGFlow，或 Docling + 自建索引，二选一，需另写 ADR；统一知识库与向量索引在 PostgreSQL `knowledge` schema + pgvector，连接器需适配该存储边界。实现资料导入、按项目划分的知识范围、带片段定位的检索
+- **精选外部资料入库（A12）**：人工选入行业标准、期刊论文、厂商应用笔记与技术白皮书、优质技术博客；记录标题、作者或机构、版本或年份、标准号或 DOI、链接、选入人和日期；只存元数据、要点摘录和链接，全文仅限开放许可或已获授权；版本管理和人工复核，不参与经验评分
 - **Research**：用 GPT Researcher 的库级入口封装研究子任务，PaperQA 作为文献工具按需接入。由外层统一控制研究的预算和来源范围
 - **Procurement**：BOMi 覆盖电子器件；至少 1 个光学器件厂商连接器，补充中心波长、NA、镀膜、口径、机械接口等领域字段，并做参数规范化
 - 所有真实结果都转成 P1 的 Evidence，记录获取时间
 - 外部调用的缓存、限流和失败重试
-- 经验晋升池：优先复用 P2 验证通过的 DeerMem 候选去重/整合建议，补齐同义/更具体/矛盾/无关关系及 Evidence/版本/审计；不能安全复用时以 pgvector 召回 + 轻量关系判定替代，不自动覆盖正式经验；经验与实验室知识共享 `knowledge` schema 和检索基础设施（A2）。P4 建好存储和评分基础设施，P5 人工审核通过后经验才正式对 Agent 可见
-- **经验评分与生命周期（C2）**：实现 ExperienceMemory、MemoryUsageEvent、MemoryScoreHistory；结构化使用事件与 Trace 通过 trace_id / span_id 关联，详细执行数据仍在 `trace` schema。实现 E/T/U/H 分项及综合评分、版本化配置、评分历史、成熟度门槛、事件驱动评分和月度滞回转换、有效性保护、不同经验类型有效期及即时复核；严格遵循 C2，不使用 LLM-as-Judge 自动评分，不统一按时间衰减
+- 经验晋升池：优先复用 P2 验证通过的 DeerMem 候选去重/整合建议，补齐同义/更具体/矛盾/无关关系及 Evidence/版本/审计；不能安全复用时以 pgvector 召回 + 轻量关系判定替代，不自动覆盖正式经验；经验与实验室知识共享 `knowledge` schema 和检索基础设施（A2）。P4 建好存储基础设施，P5 人工审核通过后经验才正式对 Agent 可见
+- **经验有效性与使用事件（C2 V1 范围，A12）**：实现 ExperienceMemory（内容、类型、范围、证据、版本、`validity_status`、`lifecycle_state` 仅 Active / Archived）和 MemoryUsageEvent；结构化使用事件与 Trace 通过 trace_id / span_id 关联，详细执行数据仍在 `trace` schema。实现有效性保护（contested 暂停默认检索、invalid 禁止使用）和即时复核；使用事件只记录、不计分。E/T/U/H 评分、MemoryScoreHistory、成熟度门槛、月度滞回转换、Pin、分类有效期推迟到 C2 评分启用时实现
 
-- **经验治理契约细化**：P4 明确候选触发、候选版本、晋升池条目、关系/冲突、审核和人工管理的持久化对象及审计关联；明确 MemoryUsageEvent 的逻辑使用关联、经验版本、稳定事件 ID、幂等键、计分消费与结果修订机制。具体方案以 [内部架构设计 4.3/4.4](../design/agent_architecture.md#43-晋升持久化对象与审计关系p4p5-待细化) 为待细化清单，不加入 P1
+- **经验治理契约细化**：P4 明确候选触发、候选版本、晋升池条目、关系/冲突、审核和人工管理的持久化对象及审计关联；明确 MemoryUsageEvent 的逻辑使用关联、经验版本、稳定事件 ID、幂等键与结果修订机制（计分消费待 C2 评分启用）。具体方案以 [内部架构设计 4.3/4.4](../design/agent_architecture.md#43-晋升持久化对象与审计关系p4p5-待细化) 为待细化清单，不加入 P1
 
 **范围外**
 
@@ -317,12 +328,13 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - [ ] 外部服务不可用时，对应 Specialist 返回结构化缺口，不中断整体流程
 - [ ] 新引入组件的许可证已登记，Crawl4AI 等带附加条款的组件逐条核对
 - [ ] **晋升池去重**：准备一组固定的候选经验测试集，包含意思相同但措辞不同、更具体、互相矛盾、无关四种情况；去重与冲突检测对每一对给出的关系与标准答案一致，结果可以复现（测试集与判定阈值写进阶段报告）
-- [ ] **冲突不覆盖**：与实验室文档矛盾的候选经验被标记为冲突，不会改动文档，也不会进入知识库
-- [ ] **未审核不可见**：未经审核的经验条目不会出现在 Agent 的检索结果中；P4 的评分验证使用固定事件，不绕过 P5 晋升审核
-- [ ] **评分与事件**：固定事件集复现 C2 的 E/T/U/H 与总分；验证 180 天窗口、同经验/项目/任务类型 30 天去重、未选中或未注入不计 T、未 Applied 或 unknown 不计 U、无反馈不算成功；评分变化可追溯来源事件与版本
-- [ ] **生命周期与有效性**：验证新晋升 Active / insufficient_data，成熟度须满足 3 个触发项目和 2 个可评价结果项目；成熟后按 C2 连续月度阈值转换，单次低分不降级，Archived 不自动恢复；contested 暂停默认检索，invalid 禁止使用，Pin 不绕过有效性保护；事实到期复核、方法无统一过期时间、偏好以最新确认为准
+- [ ] **冲突不覆盖**：与实验室文档或精选外部资料矛盾的候选经验被标记为冲突，不会改动文档，也不会进入知识库
+- [ ] **外部资料可溯源**：精选外部资料检索结果带来源元数据和条款、段落或图表定位；全文入库的条目都有开放许可或授权记录
+- [ ] **未审核不可见**：未经审核的经验条目不会出现在 Agent 的检索结果中；P4 的验证使用固定事件，不绕过 P5 晋升审核
+- [ ] **有效性**：新晋升经验为 valid / Active；contested 暂停默认检索，invalid 禁止使用，Archived 不自动恢复；用户纠正触发即时复核
+- [ ] **使用事件记录**：固定事件集下 retrieved / selected / injected / applied 与 outcome 记录完整、可通过 trace_id / span_id 定位；本阶段不计算评分
 
-- [ ] **事件幂等与治理审计**：重试、乱序、重复投递、重启重放、部分阶段缺失、评价晚到与纠正不造成重复 T/U 或重复晋升；能追溯候选、合并/冲突、待审版本、审核与经验版本。四个使用阶段保留事实关联，不分别累加计分；Trace Payload 到期后审计依据仍可读
+- [ ] **事件幂等与治理审计**：重试、乱序、重复投递、重启重放、部分阶段缺失、评价晚到与纠正不造成重复使用事件或重复晋升；能追溯候选、合并/冲突、待审版本、审核与经验版本；Trace Payload 到期后审计依据仍可读
 
 ---
 
@@ -336,8 +348,9 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - **Conversation Workspace**：轻量问答，提供 Auto / Lab / Research / Procurement 四种路由偏好；结果可以一键沉淀到某个项目
 - 基础的用户登录（单组织），权限由 MIS Backend 执行；项目、运行、证据、Trace 与记忆均按范围授权，前端不直连 DeerFlow
 - 完善自研 REST / SSE 交互：需求编辑与版本、方案采纳、人工提问回答、取消/恢复、运行状态与错误显示；保持 MIS Thread / Run / Artifact 产品契约独立
-- **经验审核页面**：晋升池中候选经验的通过 / 驳回 / 修改，冲突裁决；经验库展示综合总分、E/T/U/H 四分项、score_maturity、lifecycle_state、validity_status、触发次数、使用成功/失败次数、评分历史和状态变化历史
-- **经验人工管理（C2）**：人工评分、Pin 置顶、强制降级、强制归档、审核后恢复 Archived、标记失效、修改并生成新版本；记录操作人、时间、原因、变更前后分数和状态。人工评分历史永久保留，评分与管理操作分开
+- **经验审核页面**：晋升池中候选经验的通过 / 驳回 / 修改，冲突裁决；经验库展示 lifecycle_state、validity_status、支持次数、被检索和被采用次数、使用成功/失败次数和状态变化历史（评分展示待 C2 评分启用，A12）
+- **经验人工管理（C2 V1 范围）**：归档、审核后恢复 Archived、标记失效、修改并生成新版本；记录操作人、时间、原因、变更前后状态。人工评分、Pin、强制降级待 C2 评分启用
+- **外部资料管理**：精选外部资料的选入、元数据编辑、版本更新和复核记录
 
 **范围外**
 
@@ -350,9 +363,9 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - [ ] 从 Plan 中任一结论最多点 2 次即可看到原始证据片段
 - [ ] 在 Conversation 中指定 Agent 时，系统按偏好路由，但复杂请求可以提示升级为项目流程（验证“路由偏好而非强制”）
 - [ ] **经验审核**：在页面上对候选经验执行通过、驳回、修改后通过、裁决冲突四种操作，每种操作都有记录（谁、何时、理由）；通过后处于 valid / Active 的经验在下一次运行中可以被 Agent 检索到，并标注为“线索”而非事实
-- [ ] **评分管理**：未审核经验不可被 Agent 检索；评分和状态变化均有审计记录，页面可查看四分项、成熟度及来源；Pin 经验不因低分自动降级，但不豁免有效性保护；contested / invalid 经验不能正常参与检索，invalid 禁止 Agent 使用；Archived 的人工恢复必须经过审核
+- [ ] **经验管理**：未审核经验不可被 Agent 检索；状态变化均有审计记录；contested / invalid 经验不能正常参与检索，invalid 禁止 Agent 使用；Archived 的人工恢复必须经过审核
 - [ ] **经验可追溯**：经验库中任一条目最多点 2 次即可看到产生它的触发事件和原始证据
-- [ ] **审核关系与使用审计**：页面可追溯候选版本、晋升池状态、合并/冲突与人工裁决到最终经验版本，并可从评分历史查看关联使用阶段及评价来源；待审内容修改后，旧审核不得直接授权新版本
+- [ ] **审核关系与使用审计**：页面可追溯候选版本、晋升池状态、合并/冲突与人工裁决到最终经验版本，并可查看经验关联的使用阶段及评价来源；待审内容修改后，旧审核不得直接授权新版本
 - [ ] 主要页面有端到端测试；前端不依赖 DeerFlow 路由或原生 SSE / ID，MIS BFF 权限过滤、等待用户和重连状态一致性可验证
 
 ---
@@ -392,8 +405,8 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - 把 TestResult 自动对照到 RequirementBaseline 的需求项，判定通过或失败
 - 失败后的处理：Copilot 根据失败证据确定受影响的方案范围，生成新的 Brief，只重跑受影响的部分，产出新版 Plan
 - 项目历史时间线：需求版本、方案版本、测试结果、每次 Re-plan 的原因
-- **经验效果反馈（C2）**：将 TestResult 与 MemoryUsageEvent 关联；仅对实际 Applied 的经验，将可追溯测试成功/失败作为 U 的正/负样本，unknown 不计入。用户纠正和测试失败触发经验复核，可查询评分变化的来源
-- **离线校准**：基于实际数据评估评分权重和生命周期阈值，版本化保存，经人工批准后发布；运行中的 Agent 不得自行修改
+- **经验效果反馈**：将 TestResult 与 MemoryUsageEvent 关联；用户纠正和测试失败触发经验复核
+- **C2 评分启用评估（A12）**：按已记录的使用事件和正式经验数量，由负责人决定是否启用 C2 评分与自动生命周期。启用时先离线校准权重和阈值，版本化保存，经人工批准后发布；运行中的 Agent 不得自行修改
 
 **范围外**
 
@@ -405,8 +418,8 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - [ ] Re-plan 只重新执行受影响的 Brief，未受影响的 Artifact 原样保留，并有日志证明
 - [ ] 新版 Plan 附有变更说明：改了什么、为什么改、依据哪次测试
 - [ ] 全部测试都通过时，项目可以标记为“满足需求”，并生成最终的方案与证据汇总
-- [ ] **经验反馈与复核**：测试成功、失败和 unknown 对 U 的影响符合 C2；用户纠正与测试失败触发复核，能从评分历史追溯到 MemoryUsageEvent、TestResult / UserCorrection 和 Evidence
-- [ ] **离线校准**：权重与阈值调整有评估依据、人工批准和新 score_version，历史版本可追溯，Agent 运行时不能自行修改
+- [ ] **经验反馈与复核**：用户纠正与测试失败触发复核，能从经验追溯到 MemoryUsageEvent、TestResult / UserCorrection 和 Evidence
+- [ ] **评分启用评估**：阶段报告给出使用事件统计和是否启用 C2 评分的结论；如启用，权重与阈值有离线评估依据、人工批准和 score_version，Agent 运行时不能自行修改
 
 ---
 

@@ -5,6 +5,7 @@
 - 决策人：项目负责人
 - 修订：2026-11-08，正式采用 DeerFlow Backend + MIS 自研 Web UI + MIS 自有业务后端，替代原 P2 多框架完整对比策略
 - 修订：2026-11-08，明确原生 Context 复用及 DeerMem 候选抽取/去重/整合的受控复用路线；保留 MIS 权威数据、A2 人工晋升和 C2 经验治理
+- 修订：2026-12-15，负责人确认需求清单 A12：复核并否决“直接启用原生记忆”和“复刻原生记忆”两种替代方案，维持 DeerMem 受控复用；C2 评分与自动生命周期推迟启用，V1 只做有效性保护和人工管理；自进化以离线 harness 改进为主线
 - 相关：[总体架构](../architecture.md)、[Agent 内部架构设计](../design/agent_architecture.md)、[需求清单](../design/agent_architecture_requirements.md)、[开发计划](../plans/development_plan.md)、[ADR-0001](0001-repo-structure-and-stack.md)
 
 验证记录（2026-11-15）：P2-0B 真实 Gateway Smoke、P2-0C 集成与 P2-0D 诊断/恢复证据见 [P2 Spike 报告第 19–21 节](../spike/P2_deerflow_integration.md)。选型决定不变，完整 P2 验收仍待关键缺口闭合；历史正文的“尚未执行”描述保留为决策当时状态。
@@ -13,14 +14,14 @@
 
 MIS 需要 Supervisor–Specialist 执行能力，同时必须独立管理需求版本、证据、产物、方案、经验记忆和 Trace。用户确认的路线是独立部署 DeerFlow Backend，MIS 自研 React 前端和业务后端；框架不能成为业务事实或跨项目记忆的唯一存储。
 
-A1–A8、C1、C2 和 G1–G6 继续生效。运行底座的默认行为必须适配 MIS 要求，不能反向改变业务数据契约、人工确认点或记忆治理规则。
+A1–A8、A12、C1、C2 和 G1–G6 继续生效（C2 的 V1 实施范围按 A12）。运行底座的默认行为必须适配 MIS 要求，不能反向改变业务数据契约、人工确认点或记忆治理规则。
 
 ## 候选与取舍
 
 | 方案 | 取舍 |
 |---|---|
 | DeerFlow Backend + MIS UI / Backend | 采用；复用执行能力，通过 Adapter 隔离上游接口，业务资产和产品交互由 MIS 控制 |
-| DeerFlow 全栈或 Fork 前端 | 不采用；仪器项目、证据链、版本、经验审核和评分页面由 MIS 统一设计，避免维护两套产品语义与前端升级分支 |
+| DeerFlow 全栈或 Fork 前端 | 不采用；仪器项目、证据链、版本、经验审核和管理页面由 MIS 统一设计，避免维护两套产品语义与前端升级分支 |
 | LangGraph + Deep Agents 自建上层 | 保留为失败后的替代评估方向，本次不要求实现同等规模原型 |
 | AgentScope | 保留为替代评估候选，本次不要求完整对比 |
 
@@ -37,8 +38,8 @@ A1–A8、C1、C2 和 G1–G6 继续生效。运行底座的默认行为必须�
 | MIS Backend | 自建 BFF / Business API，负责权限和业务边界 |
 | Agent 调度 | DeerFlow Lead Agent + SubAgents；分别承载 Project Copilot 与三个 Specialist |
 | Context | DeerFlow 原生 SubAgent 隔离、Summarization、文件卸载和 Middleware；MIS Context Builder 仅轻量组装业务 Brief、权限、Evidence 和预算 |
-| Memory | DeerFlow Checkpoint 负责工作记忆；DeerMem 抽取、去重、整合、检索作为**优先复用候选**，P2 验证能否独立、无正式库写入地使用；MIS 负责 Project Memory、跨项目知识、人工晋升及 C2 治理 |
-| 自进化 | MIS Evolution Service，离线回归和人工批准后发布 |
+| Memory | DeerFlow Checkpoint 负责工作记忆；DeerMem 抽取、去重、整合、检索作为**优先复用候选**，P2 验证能否独立、无正式库写入地使用；MIS 负责 Project Memory、跨项目知识（以精选外部资料和实验室文档为主）、人工晋升及有效性管理；C2 评分推迟启用（A12）。不直接启用原生 MemoryMiddleware 作为正式记忆，也不复刻其实现 |
+| 自进化 | MIS Evolution Service，以评测驱动的离线 harness 改进为主线：回归和人工批准后发布 |
 | Tools | DeerFlow Tools / MCP + MIS Tool Gateway |
 | Sandbox | DeerFlow Docker Sandbox，P2 验证文件、网络、资源隔离 |
 | 业务存储 | MIS 独立管理 PostgreSQL + pgvector，沿用既有 schema 边界 |
@@ -61,8 +62,19 @@ Specialist 不直接通信，返回结构化结果给 Copilot。运行层不能�
 - **三层 Memory 边界不变**：Working Memory 属于 Runtime；Project Memory 以 Project Service/`mis` 为事实权威；Lab Knowledge 和 Experience Memory 共同落在 MIS `knowledge`，经作用域和审核状态过滤。DeerMem 的默认文件/SQLite 索引不成为正式项目事实或经验的第二份权威数据。
 - **复用算法、控制写入**：优先研究 DeerMem 已有事实提取、摘要、候选近重复检测、可选整合及相关检索能力，通过公开接口或薄 Adapter 输出 **ExperienceCandidate**；P2 必须核实具体版本中是否可脱离其自动持久化独立调用，不能假定组件直接提供稳定公共 API。无法低侵入复用时使用轻量候选提取/关系判定实现，不为追求复用侵入核心 Runtime。
 - **阻断未经审核的自动长期记忆**：DeerFlow 原生 MemoryMiddleware 对正式长期知识的自动写入、默认读回和隐藏上下文注入必须禁用/隔离；这不等于弃用其提取/去重算法。MIS 只允许 A2 业务事件产生候选，候选进入 Promotion Pool；去重/整合均保留来源、证据、项目作用域和候选版本，冲突不自动覆盖；人工审核通过后才能成为正式 ExperienceMemory。
-- **不替换 C2**：DeerMem 内置的 staleness、自动合并、事实删除不能覆盖 MIS 已确认的评分、有效性、生命周期和人工管理；正式经验变更仍需版本化和必要的重新审核。
+- **不替换 C2**：DeerMem 内置的 staleness、自动合并、事实删除不能覆盖 MIS 的有效性保护和人工管理，C2 评分启用后也不能覆盖评分和生命周期；正式经验变更仍需版本化和必要的重新审核。
 - **验证与分阶段实施**：P2 在临时存储中用固定样本做抽取/去重/可选整合 Spike（含误合并、跨项目泄漏、来源丢失与回退成本）；P3 用 A2 前四类事件触发候选提取，P4 落地关系判断和持久化，P5 人工审核并开放经验检索。DeerMem 的可选功能复用不成功需记载回退，并不自动意味着 DeerFlow Agent Runtime 验收失败。
+
+### 原生记忆替代方案复核（2026-12-15）
+
+负责人复核了两种替代方案，均不采用，维持上一节路线：
+
+| 方案 | 不采用的原因 |
+|---|---|
+| 直接启用原生 MemoryMiddleware 作为正式记忆 | P2-0C 发现原生作用域没有 MIS `project_id`，会串项目；默认存储为 DeerFlow 目录下的文件和 FTS5 SQLite，不在 PostgreSQL，形成第二份权威数据；隐藏注入使同一考题前后输入不同，回归结果不可比较；Specialist 在固定版本中不写也不读原生记忆 |
+| 复刻原生记忆再自行扩展 | 等于长期维护一份 fork，DeerFlow 升级时要同步；与 A9“不改核心、优先官方扩展”相悖，收益不比直接调用高 |
+
+同时确认（A12）：跨项目知识以精选外部资料和实验室文档为主；经验记忆保留 A2 人工审核，C2 评分与自动生命周期推迟启用；Agent 效果改进主要通过 A6/A8 的评测驱动离线 harness 改进。
 
 ### 集成与版本策略
 

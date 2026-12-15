@@ -5,7 +5,8 @@
 - 修订：2026-11-08，基于已确认的 DeerFlow Backend + MIS 自研 UI / Backend 路线建立设计；本文件不表示实现完成
 - 补充记录：2026-11-08，增加 P4/P5 待细化的经验晋升持久化对象、审计关系和使用事件幂等要求；不改变 C2 公式、阈值或 P1 范围
 - 补充记录：2026-11-08，Context 运行管理直接复用 DeerFlow；MIS Context Builder 最小化；DeerMem 候选抽取/去重/整合先验证后复用，正式经验仍遵守 A2/C2
-- 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、C1、C2
+- 修订：2026-12-15，按需求清单 A12 调整第 4、6 章：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 只做有效性保护、人工管理和使用事件记录；Evolution 以离线 harness 改进为主线；原生记忆不直接启用、不复刻
+- 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、A12、C1、C2
 - 相关：[总体架构](../architecture.md)、[开发计划](../plans/development_plan.md)、[数据库与权限](../adr/0001-repo-structure-and-stack.md)
 
 ## 1. Architecture Overview
@@ -46,7 +47,7 @@ DeerFlow Backend 独立部署；Gateway 与 Harness 是上游服务入口和内�
 | Task Orchestrator | 依赖、预算、接收条件 → 调度、并行、重试、超时和结果状态 | MIS 定义约束，DeerFlow 提供执行机制 |
 | Project Service | 业务对象、引用、版本、状态历史 → 可追溯业务记录 | MIS |
 | Context Builder（轻量业务组装器） | 按角色/项目权限选择 Brief、需求、Evidence、已审核记忆引用与预算 → 业务上下文包；不做通用消息压缩 | MIS |
-| Memory Service | 授权范围、检索 Query、使用事件 → 线索、评分与治理记录 | MIS |
+| Memory Service | 授权范围、检索 Query、使用事件 → 线索与治理记录（评分待 C2 启用） | MIS |
 | Evolution Service | 已确认错误、Trace、基准结果 → 候选改进与待审核发布 | MIS |
 | DeerFlow Adapter | MIS 执行命令 ↔ 上游调用；上游事件 → MIS 事件 | MIS |
 
@@ -120,12 +121,12 @@ V1 的 Context Builder 可以只是 `build_context(project_id, agent_profile, br
 | 层 | 存储 | 服务边界 |
 |---|---|---|
 | 项目记忆 | PostgreSQL `mis` | Project Service 管理需求、证据、结论、方案、问答、纠正与版本 |
-| 跨项目知识 | PostgreSQL `knowledge` + pgvector | Memory Service 统一检索实验室知识与经验；类型、范围、审核和有效性过滤 |
+| 跨项目知识 | PostgreSQL `knowledge` + pgvector | Memory Service 统一检索实验室文档、精选外部资料与经验；类型、范围、审核和有效性过滤。外部资料以元数据、要点摘录和链接入库（A12） |
 | 工作记忆 | DeerFlow Checkpoint / `runtime` | 单次运行中间状态，不能升级为业务事实或绕过晋升审核 |
 
-Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience、review_experience、evaluate_scores、manage_lifecycle。Context Builder 调用 retrieve 后决定选中和注入；执行结果再产生 applied / outcome 事件，不能把召回自动算作使用成功。
+Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience、review_experience、manage_experience（修改、标记失效、归档、恢复）；evaluate_scores 和自动 manage_lifecycle 在 C2 评分启用后再加（A12）。Context Builder 调用 retrieve 后决定选中和注入；执行结果再产生 applied / outcome 事件，不能把召回自动算作使用成功。
 
-禁用/隔离原生 MemoryMiddleware 对 MIS 正式长期知识的自动提交、自动读回和隐藏注入，避免两套权威记忆库；**DeerMem 的事实抽取、近重复判定、可选整合并不因此废弃**。P2 在独立候选区验证能否以稳定公开接口/薄 Adapter 调用，无低侵入路径则使用轻量候选处理实现。P2 不实现完整 C2 引擎。
+禁用/隔离原生 MemoryMiddleware 对 MIS 正式长期知识的自动提交、自动读回和隐藏注入，避免两套权威记忆库；**DeerMem 的事实抽取、近重复判定、可选整合并不因此废弃**。2026-12-15 负责人复核后确认：不直接启用原生记忆作为正式记忆，也不复刻其实现，理由见 ADR-0002“原生记忆替代方案复核”。P2 在独立候选区验证能否以稳定公开接口/薄 Adapter 调用，无低侵入路径则使用轻量候选处理实现。P2 不实现完整 C2 引擎。
 
 ### 4.1.1 DeerMem 能力复用与正式知识隔离
 
@@ -135,7 +136,7 @@ Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience�
 | 事实/偏好提取 | 优先复用抽取逻辑，P2 测试是否可无写入调用 | A2 事件触发（非每轮自动提取）、项目与 Evidence 绑定 |
 | 近重复、候选整合 | 优先复用去重/整合建议，P4 验证；不等于自动批准 | same / more-specific / contradictory / unrelated，版本、支持来源、冲突人工裁决 |
 | 存储及检索 | 可复用接口；默认文件/SQLite 索引仅用于 Spike 对比 | `mis` Project Memory，`knowledge` + pgvector 统一知识库；审核/有效性过滤 |
-| 过期和遗忘 | 可参考 DeerMem staleness | 正式经验执行 C2 评分、生命周期、有效性和审计，不受原生自动过期覆盖 |
+| 过期和遗忘 | 可参考 DeerMem staleness | V1 正式经验执行有效性保护、人工归档和审计；C2 评分与生命周期启用后按 C2 执行；均不受原生自动过期覆盖 |
 
 ```text
 A2 事件（UserCorrection / UserQuestion / 多项目未知 / 复盘；P7 TestResult）
@@ -149,13 +150,13 @@ A2 事件（UserCorrection / UserQuestion / 多项目未知 / 复盘；P7 TestRe
 
 **安全边界**：自动候选提取仅在独立候选存储运行；不允许经默认 MemoryMiddleware 绕过审批直接写正式库。已审核经验变更须新版本且遵守审核规则；不同项目的局部事实不自动升级为全局记忆。P2 登记接口与依赖、版本、错误合并率、跨项目隔离、来源保留与回退实现，不能把“计划复用”写成“已完成接入”。
 
-### 4.2 晋升、评分与可见性
+### 4.2 晋升、有效性与可见性
 
-A2 流程保持：触发事件 → 候选经验 → 晋升池去重与冲突处理 → 人工审核 → 经验库。与实验室文档冲突时不自动覆盖；检索到的经验只是线索，结论必须重新查证 Evidence。
+A2 流程保持：触发事件 → 候选经验 → 晋升池去重与冲突处理 → 人工审核 → 经验库。与实验室文档或精选外部资料冲突时不自动覆盖；检索到的经验只是线索，结论必须重新查证 Evidence。
 
-C2 是唯一评分与生命周期规范，本设计不重新定义权重、窗口或阈值。Memory Service 执行四分项综合评分、评分成熟度、月度滞回、Pin 与有效性保护；MemoryUsageEvent、MemoryScoreHistory 保存结构化反馈与评分来源。contested 暂停默认检索，invalid 禁止 Agent 使用，Archived 需人工审核恢复；Pin 不绕过审核和有效性保护。
+C2 是唯一评分与生命周期规范，本设计不重新定义权重、窗口或阈值。按 A12，V1 的 Memory Service 只执行有效性保护和人工管理：contested 暂停默认检索，invalid 禁止 Agent 使用；`lifecycle_state` 只有 Active / Archived，由人工归档，Archived 需人工审核恢复；修改经验生成新版本。MemoryUsageEvent 照常记录，为以后启用评分积累数据。四分项综合评分、评分成熟度、月度滞回、Pin 和 MemoryScoreHistory 在 C2 评分启用后实现。
 
-实施顺序：P3 记录候选事件并建立契约；P4 实现存储、评分、历史和生命周期；P5 审核后才正式对 Agent 可见；P7 将 TestResult 纳入效果评价并离线校准。实验室原始文档不参与经验评分或自动遗忘。
+实施顺序：P3 记录候选事件并建立契约；P4 实现存储、有效性、版本和使用事件记录；P5 审核后才正式对 Agent 可见；P7 将 TestResult 关联到使用事件并触发复核，同时评估是否启用评分。实验室文档和外部资料不参与经验评分或自动遗忘。
 
 ### 4.3 晋升持久化对象与审计关系（P4/P5 待细化）
 
@@ -168,19 +169,21 @@ C2 是唯一评分与生命周期规范，本设计不重新定义权重、窗�
 | PromotionEntry | 保存晋升池处理状态、候选关联、去重结果、待审版本与目标 memory_id；晋升操作幂等，重放不创建重复经验 |
 | ExperienceRelation | 保存相同、更具体、矛盾等关系，关联候选/经验的确切版本、判定依据和处理结果；合并保留来源，冲突不自动覆盖 |
 | ExperienceReview | 保存通过、驳回、修改后通过、冲突裁决，包含审核人、时间、理由、审核版本和 Evidence；通过后关联实际晋升的经验版本 |
-| MemoryManagementEvent | 保存评分以外的 Pin、降级、归档、恢复、失效与修订操作，关联操作人、时间、原因、变更前后分数/状态及版本 |
+| MemoryManagementEvent | 保存归档、恢复、失效与修订操作，关联操作人、时间、原因、变更前后状态及版本；C2 评分启用后再加入 Pin、降级和变更前后分数 |
 
-审计链为：触发事实 → 候选版本 → 晋升池条目 / 关系 → 人工审核 → ExperienceMemory 版本；后续使用关联 MemoryUsageEvent → MemoryScoreHistory，人工管理另保留状态历史。修改待审内容须生成新版本，不能把旧版本审核结果默认为新版本获准；重放、合并和冲突裁决均不得抹去来源。
+审计链为：触发事实 → 候选版本 → 晋升池条目 / 关系 → 人工审核 → ExperienceMemory 版本；后续使用关联 MemoryUsageEvent（C2 评分启用后再关联 MemoryScoreHistory），人工管理另保留状态历史。修改待审内容须生成新版本，不能把旧版本审核结果默认为新版本获准；重放、合并和冲突裁决均不得抹去来源。
 
 治理主数据保存在 `knowledge` schema，跨 schema 通过稳定业务 ID / 引用关联；Trace 只补充执行详情。普通 Trace Payload 到期后，来源事件、审核记录和评分依据仍须可审计。具体审计保留与删除约束在 P4/P5 任务说明中明确，不能只依赖运行 checkpoint 或短期日志。
 
 ### 4.4 MemoryUsageEvent 的过程关联与计分幂等（P4 定稿）
 
+按 A12，P4 只实现前两条（使用关联与事件幂等），保证事件记录准确、不重复；第三至第五条（T、U 计分和 MemoryScoreHistory）在 C2 评分启用时实现；最后一条验收在 P4 只覆盖事件记录部分。
+
 - 同一次逻辑经验使用需有稳定的使用关联标识（暂称 usage_id），关联 memory_id、经验版本、project_id、run_id、task_id / task_type，以及 trace_id / span_id。retrieved、selected、injected、applied 是可关联的阶段事实，不是四次可累加的使用样本。
 - 每条事实有稳定 event_id 和生产者幂等键；同一事实因重试、Checkpoint 恢复、消息重放或 SSE 重连重复送达时，只持久化和处理一次。不同真实检索可保留各自事件，不能简单对 memory_id + stage 去重而丢失执行历史。关联标识、事件唯一约束和可靠投递策略在 P4 定稿。
 - T 只从满足 C2“选中且实际注入”的逻辑使用中提取触发，再按同 memory_id / project_id / task_type 30 天去重及最近 180 天窗口计数；retrieved 和 selected 本身不额外加分。阶段事件去重与 T 的统计窗口去重是两层不同约束。
 - U 只统计实际 applied 且有可追溯评价的结果；同一次应用的同一评价依据只能计一次，unknown 不进入 P/F。评价晚到或被纠正时，关联原应用与原评价并保留修订记录，按有效评价重算，不能把消息重放或修订追加当成独立成功/失败样本。多项评价如何归并须在 P4 明确。
-- 消费事件、更新评分及生成 MemoryScoreHistory 必须有可恢复的幂等边界；历史关联 source_event_ids 和 score_version，重复处理不新增相同计分影响。具体事务、重算和并发约束在 P4 设计，不在本次实现。
+- 消费事件、更新评分及生成 MemoryScoreHistory 必须有可恢复的幂等边界；历史关联 source_event_ids 和 score_version，重复处理不新增相同计分影响。具体事务、重算和并发约束在 C2 评分启用时设计（A12），不在本次实现。
 - P4 验收覆盖乱序、重复、重启重放、部分阶段缺失、评价晚到和纠正；无法确认实际 injected / applied 的事件不得推断为触发或成功。P5 页面能沿使用、评价、评分及审核记录查看完整审计关系。
 
 ## 5. Tool & Sandbox
@@ -208,6 +211,8 @@ Sandbox 临时文件不能替代 MIS 原始资料与业务存储；需要保留�
 
 Evolution Service 自研并由 MIS Backend 管理；可使用经过验证的 DeerMem 候选提取/去重建议，但不把自动记忆等同于自进化，也不绕过 A2 人工审核、A6/A8 离线回归与批准。
 
+按 A12，下图中“候选改进 / 新考题”这一支是主线：确认的错误和评测集失败题按 Trace 定位，修改 Prompt / Skill / 配置，用基准任务包和[评测集](evaluation_set_guide.md)回归，人工批准后发布。“候选经验”这一支是辅助线索。
+
 ```text
 Trace + UserCorrection / TestResult / 已确认错误
              │
@@ -226,7 +231,7 @@ Trace + UserCorrection / TestResult / 已确认错误
 
 A6 禁止运行中修改自身 Prompt / Skill；评分参数变更同样需要离线评估、人工批准与版本化。A2 去重关系可辅助使用模型，但不引入 LLM-as-Judge 自动评分。回归报告关联改动、模型、Prompt、Skill、Runtime / Adapter、score_version 与任务包版本，批准后新运行采用新版本，保留回滚路径。
 
-P2 验证版本传递和接口，P3 记录触发与候选，P4 评分基础设施，P5 人工管理，P7 测试反馈；不把本设计当作现在开始实现所有阶段的指令。
+P2 验证版本传递和接口，P3 记录触发与候选，P4 经验存储与使用事件记录，P5 人工管理，P7 测试反馈与是否启用评分的评估（A12）；不把本设计当作现在开始实现所有阶段的指令。
 
 ## 7. Frontend Integration
 
@@ -283,7 +288,7 @@ P2 用最小 React 接入验证 REST / SSE、等待问题、回答恢复与状�
 | `mis` | Project Service：项目、需求版本、Brief、Artifact、Evidence、Plan、问答、纠正、测试结果；MIS 运行关联与产品元数据由 P2/P3 细化 |
 | `runtime` | DeerFlow：Checkpoint、消息和运行中间状态；优先 PostgreSQL，P2 验证 |
 | `trace` | C1：Skeleton / Payload 分离，Hash 去重、content_ref、凭据脱敏 |
-| `knowledge` | Memory / Evolution 服务：Lab Knowledge、ExperienceMemory、晋升池、MemoryUsageEvent、MemoryScoreHistory、审核与管理历史 |
+| `knowledge` | Memory / Evolution 服务：Lab Knowledge（含精选外部资料）、ExperienceMemory、晋升池、MemoryUsageEvent、审核与管理历史；MemoryScoreHistory 待 C2 评分启用 |
 | `cache` | MIS 外部调用缓存 |
 | 原始文件 | MIS 管理的文件目录，数据库保存路径与 Hash，沿用 ADR-0001 |
 
@@ -308,7 +313,7 @@ ID 映射由 MIS 后端持久管理，确切表和迁移留到 P2/P3；不能只
 
 C1 三层分工不变：L1 执行骨架，L2 动态模型输入/输出与工具等执行内容，L3 由业务库持有的结果与证据。采用 OpenTelemetry Trace + GenAI Semantic Conventions，关键业务 Span 100% 采集；MIS 扩展观测通过 Adapter / Middleware / Tool Gateway 补齐，不要求上游原生实现全部 Span。
 
-骨架永久保留；基准运行和人工确认的错误案例内容永久保留；普通运行内容保留 90 天，清理时保护共享引用。历史 Trace 默认不进入上下文，Trace 也不能替代 Evidence。MemoryUsageEvent 记录评分所需结构化业务事件，通过 trace_id / span_id 定位详细执行，即使普通 Payload 到期仍保留评分审计依据。
+骨架永久保留；基准运行和人工确认的错误案例内容永久保留；普通运行内容保留 90 天，清理时保护共享引用。历史 Trace 默认不进入上下文，Trace 也不能替代 Evidence。MemoryUsageEvent 记录经验使用的结构化业务事件（V1 只记录，C2 评分启用后用于计分），通过 trace_id / span_id 定位详细执行，即使普通 Payload 到期仍保留审计依据。
 
 ### 8.4 验证清单与阶段边界
 

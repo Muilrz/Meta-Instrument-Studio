@@ -32,5 +32,5 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 - 门槛与复现项以开发计划 P2 和 ADR-0002 为准，不将选型当作验收。DeerMem 可选能力不满足低侵入复用条件时输出回退方案，不直接等同于 Runtime 选型失败。
 - 交付 `docs/spike/P2_deerflow_integration.md`：版本、环境、接口映射、测试、结果、缺口。
 - PostgreSQL 持久化、暂停恢复、结构化产物或 Sandbox 隔离失败时记录证据，按 ADR-0002 重新评估；不静默更换 Runtime。
-- 正式 Trace 存储与 Viewer 留 P3，真实数据源与 C2 评分设施留 P4，正式 UI 与经验审核留 P5。
+- 正式 Trace 存储与 Viewer 留 P3，真实数据源留 P4，C2 评分设施按 A12 推迟启用，正式 UI 与经验审核留 P5。
 - P1 的业务对象、版本、证据、备份与规则始终独立于 Runtime。

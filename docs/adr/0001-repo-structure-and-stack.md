@@ -3,6 +3,7 @@
 - 状态：提议中（待评审）；数据库部分及 C1 Trace 存储与保留策略、C2 经验评分与生命周期存储规划已由负责人确认
 - 日期：2026-11-05
 - 修订：
+  - 2026-12-15，按需求清单 A12：统一知识库加入精选外部资料；C2 评分、评分历史和自动生命周期推迟启用，knowledge schema 的 V1 只建经验有效性、使用事件和审核管理记录，存储边界不变
   - 2026-11-08，落实已确认的 C1/C2：Trace 标准、采集与保留策略，以及 knowledge schema 的经验评分、使用事件、评分历史和生命周期存储；不改变本 ADR 整体待评审状态
   - 2026-11-05，数据库由“SQLite 起步、正式换 PostgreSQL”改为“从 P1 起统一使用 PostgreSQL”，并新增存储总览一节
   - 2026-11-06，存储总览第 5 项改为 trace 存储方案，新增第 9 项经验晋升池
@@ -45,13 +46,13 @@ P0 需要确定代码放在哪里、用什么语言和工具，后续阶段才�
 |---|---|---|---|---|
 | 1 | 业务记录：项目、需求、任务、产物、证据、方案、测试结果 | P1 | PostgreSQL，`mis` schema | **已确定** |
 | 2 | Agent 运行状态：执行进度、断点续跑、对话消息 | P2/P3 | PostgreSQL，与业务记录分开的独立 schema；P2 选型时要求底座支持 PostgreSQL | 方向确定，具体实现随 P2 选型 |
-| 3 | 统一知识库：实验室知识、经验记忆及共同检索的向量索引 | P4 | PostgreSQL `knowledge` schema + pgvector；包含经验晋升池、评分数据、MemoryUsageEvent、MemoryScoreHistory、生命周期和人工审核记录（见第 9 项）。连接器选型仍待 D5，不改变统一知识库存储边界 | 存储边界已确认（C2），连接器待 D5 决定 |
+| 3 | 统一知识库：实验室文档、精选外部资料（A12）、经验记忆及共同检索的向量索引 | P4 | PostgreSQL `knowledge` schema + pgvector；包含经验晋升池、MemoryUsageEvent、有效性和人工审核记录（见第 9 项）；评分数据、MemoryScoreHistory 和自动生命周期待 C2 评分启用。连接器选型仍待 D5，不改变统一知识库存储边界 | 存储边界已确认（C2），连接器待 D5 决定 |
 | 4 | 原始文件：PDF、网页快照、证据原文 | P4 | 本地文件夹，数据库中只存路径和哈希；需要多机共享时再换成 MinIO | 方向确定 |
 | 5 | Trace（全链路调用记录）与预算记录 | P3 | PostgreSQL `trace` schema；OpenTelemetry Trace + GenAI Semantic Conventions；100% 采集关键业务 Span，不采样。Skeleton 与 Payload 分表，Hash 去重，以 content_ref 关联；骨架永久保留；完整内容：基准任务永久、人工确认的错误案例永久、普通运行 90 天。普通运行过期删除完整内容，保留骨架、Hash 和业务引用；后续可接 Langfuse | 存储与保留策略已确认（C1） |
 | 6 | 外部调用缓存：报价、搜索结果 | P4 | PostgreSQL 表 | 方向确定 |
 | 7 | 任务队列 | P3 | 优先用运行底座自带的机制；需要自建时用 PostgreSQL 实现 | 随 P2 选型 |
 | 8 | 用户与登录 | P5 | PostgreSQL，与业务记录同库 | 方向确定 |
-| 9 | 经验晋升池与评分管理：触发事件、候选经验、合并与冲突、人工审核、评分、使用事件、评分历史和生命周期记录 | P3 起逐步引入（P4 评分基础设施，P5 审核与管理界面，P7 测试反馈） | PostgreSQL `knowledge` schema，与第 3 项共享知识库存储；ExperienceMemory、MemoryUsageEvent、MemoryScoreHistory 及管理审计记录在此保存；Trace 详细执行数据在 `trace` schema，通过 trace_id / span_id 关联 | 晋升审核原则已确认（A2），评分与生命周期已确认（C2） |
+| 9 | 经验晋升池与管理：触发事件、候选经验、合并与冲突、人工审核、有效性、使用事件和管理记录；评分、评分历史和自动生命周期待 C2 评分启用 | P3 起逐步引入（P4 存储基础设施，P5 审核与管理界面，P7 测试反馈与评分启用评估） | PostgreSQL `knowledge` schema，与第 3 项共享知识库存储；ExperienceMemory、MemoryUsageEvent 及管理审计记录在此保存，MemoryScoreHistory 在评分启用时增加；Trace 详细执行数据在 `trace` schema，通过 trace_id / span_id 关联 | 晋升审核原则已确认（A2）；C2 已确认，V1 实施范围按 A12 |
 
 约定：
 
@@ -63,7 +64,7 @@ Trace 失败不会自动获得永久保留资格，须人工确认其为错误�
 
 ### 数据库布局（总体提议；C1/C2 相关存储边界已确认）
 
-P1 的 T5 负责初始化 schema 与账号，不提前实现 Trace 或 C2 业务表；Trace 基础设施在 P3 实现，经验评分与生命周期基础设施在 P4 实现。
+P1 的 T5 负责初始化 schema 与账号，不提前实现 Trace 或 C2 业务表；Trace 基础设施在 P3 实现，经验存储与有效性基础设施在 P4 实现；评分与自动生命周期按 A12 推迟启用。
 
 ```text
 PostgreSQL（开发环境是 Neon 项目，CI 是 Docker 容器）
@@ -76,11 +77,11 @@ PostgreSQL（开发环境是 Neon 项目，CI 是 Docker 容器）
 │   │   ├─ Trace Skeleton                               P3
 │   │   └─ Trace Payload                                P3
 │   ├─ schema knowledge
-│   │   ├─ Lab Knowledge                                P4
-│   │   ├─ Experience Memory（评分、生命周期、有效性）       P4
+│   │   ├─ Lab Knowledge（含精选外部资料）                 P4
+│   │   ├─ Experience Memory（有效性、版本）               P4
 │   │   ├─ Promotion Pool（含人工审核与管理记录）            P3/P4/P5
 │   │   ├─ Memory Usage Events                          P4
-│   │   └─ Memory Score History                         P4
+│   │   └─ Memory Score History                         C2 评分启用时
 │   └─ schema cache
 │       └─ 外部调用缓存                                   P4
 └─ 测试库（结构相同，测试专用）：Neon 上用 test 分支，CI 中用 mis_test 数据库
