@@ -1,0 +1,202 @@
+# 平台架构与进度总览
+
+- 状态：介绍文档，2026-12-16 按现有代码和文档整理。本文只做汇总，不新增决定；与需求清单、ADR、开发计划冲突时以它们为准。
+- 依据：`feat/p2-office` 分支 `2c833de`；P2 代码停在 `b450811`（2026-11-22）。门槛状态是根据 [P2 验证报告](spike/P2_deerflow_integration.md) 做的判断，不是正式验收结论。
+- 图形版：[platform_overview.html](platform_overview.html)，下载后用浏览器打开。
+- 相关：[总体架构](architecture.md)、[开发计划](plans/development_plan.md)、[需求清单](design/agent_architecture_requirements.md)、[ADR-0002](adr/0002-agent-runtime-and-integration.md)、[Agent 内部设计](design/agent_architecture.md)
+
+## 1. 一句话
+
+**DeerFlow 负责执行，MIS 负责业务事实。** 浏览器只和 MIS 交互；Agent 运行在独立部署的 DeerFlow 里，它的产出经 MIS 校验后才写成业务记录。知识以人工精选的外部资料和实验室文档为主；Agent 效果主要靠评测驱动的离线 harness 改进（A12）。
+
+## 2. 工作区目录
+
+按 2026-12-16 的实际文件整理；本地另有 `.env`、`.venv`、`.pytest_cache`、`.ruff_cache`，都不提交。正式的目录约定见 [ADR-0001“目录结构”](adr/0001-repo-structure-and-stack.md#目录结构)。
+
+```text
+MIS/
+├─ README.md / AGENTS.md / CLAUDE.md   项目入口；AI 会话规则（CLAUDE.md 只引用 AGENTS.md）
+├─ pyproject.toml / uv.lock / .python-version   Python 3.12 依赖与 ruff、pytest 配置
+├─ .env.example                        环境变量模板（.env 只在本地，不提交）
+├─ compose.yaml                        本地 Docker PostgreSQL（个人电脑用）
+├─ alembic.ini + migrations/           数据库迁移：0001 业务记录、0002 提问约束
+├─ db/init.sql                         初始化 schema 和 mis_admin / mis_app / mis_runtime 角色
+├─ .github/workflows/ci.yml            CI：任何分支 push 和 PR 都触发，用 Docker pgvector
+│
+├─ src/mis/                            平台代码
+│  ├─ schemas/          P1 业务对象（Pydantic），export.py 导出到 docs/schemas
+│  ├─ project_service/  业务记录读写、决策、影响分析、备份导出（P1）
+│  ├─ rules/            确定性规则校验（P1）
+│  ├─ units/            单位换算（Raman）
+│  ├─ importers/        基准任务包导入
+│  ├─ adapters/         DeerFlow Adapter：HTTP 客户端、任务关联、命令账本、A4 恢复、Artifact 接收（P2，运行在 MIS 后端）
+│  ├─ agents/           装进 DeerFlow 进程的 MIS 扩展：角色配置、完整性中间件、模型客户端（P2）
+│  └─ ids.py / fixtures.py
+│
+├─ tests/                              自动化测试 + tests/data
+├─ fixtures/raman_baseline/            基准任务包 v0.1.0（合成资料）：需求、检查点、器件页、厂商响应、实验室文档、论文
+│
+└─ docs/
+   ├─ README.md            文档地图
+   ├─ architecture.md      目标架构
+   ├─ platform_overview.md / .html   本文与图形版
+   ├─ plans/               开发计划、P1 / P2 任务说明
+   ├─ design/              需求清单、Agent 内部设计、评测集指南
+   ├─ adr/                 ADR-0000 模板、0001～0003
+   ├─ reviews/             P0、P1 阶段报告
+   ├─ schemas/             由代码导出的 JSON Schema，CI 检查与代码一致
+   ├─ spike/               P2 验证报告 + 验证脚本（P2 验收后整理）
+   └─ research/            2026-11-01 选型调研存档：报告 + 证据 JSON
+```
+
+## 3. 分层与实现状态
+
+图例：✅ 已实现并验证　🟡 部分实现　⬜ 未开始　⏸ 按 A12 推迟启用　✖ 有意关闭
+
+```text
+MIS 前端（React + TypeScript）                      ⬜ 还没有前端目录
+   │ REST / SSE
+MIS 后端（进程 1，Python）
+ ├─ BFF：REST / SSE 入口                            ⬜ 还没有 HTTP 服务
+ ├─ Project Service + 规则引擎 + 单位换算           ✅ P1
+ ├─ DeerFlow Adapter                                🟡 P2 主体
+ │   ├─ deerflow.py         HTTP 客户端             ✅
+ │   ├─ task_bridge         任务关联、事件信封       ✅（信封还没接到 SSE）
+ │   ├─ task_store / task_submission  命令账本      ✅
+ │   ├─ a4_resume           A4 暂停与恢复            ✅
+ │   └─ artifact_receiver   Artifact → draft        ✅
+ ├─ Context Builder                                 ⬜ 逻辑混在 task_bridge 里
+ ├─ Memory Service                                  ⬜ P3～P5
+ │   ├─ 知识库：实验室文档 + 精选外部资料           ⬜ P4
+ │   ├─ 经验：晋升池 + 人工审核 + 有效性            ⬜ P3～P5
+ │   └─ 经验评分、自动生命周期                      ⏸ A12
+ ├─ Evolution Service：离线 harness 改进            ⬜ 依赖评测集和 Trace
+ └─ Tool Gateway                                    ⬜ Specialist 暂无工具
+   │ HTTP（固定 DeerFlow 58fc5bd · v2.2.0）
+DeerFlow Gateway（进程 2，独立部署）
+ ├─ Lead Agent = Project Copilot                    ✅
+ ├─ Lab / Research / Procurement SubAgent           ✅ 固定最小场景，tools=[]
+ ├─ MIS 扩展 src/mis/agents（角色、完整性中间件、模型客户端） ✅
+ ├─ PostgreSQL Checkpoint                           ✅
+ ├─ Docker Sandbox（AIO 1.11.0）                    🟡 能运行，隔离未验收
+ └─ 原生记忆、摘要                                  ✖ 关闭；原生记忆不作正式记忆（A12）
+   │
+PostgreSQL + pgvector（开发 Neon，CI Docker）
+ ├─ mis        业务记录                             ✅
+ ├─ runtime    DeerFlow Checkpoint                  ✅
+ ├─ trace      C1                                   ⬜ P3
+ ├─ knowledge  知识、外部资料、经验、使用事件       ⬜ P4
+ └─ cache      外部调用缓存                         ⬜ P4
+
+模型：gpt-6-luna，OpenAI Responses API（外部 API，按 A5）
+```
+
+| 层 | 负责什么 | 代码位置 | 状态 |
+|---|---|---|---|
+| 前端 | 项目工作区、运行状态、证据查看、经验审核 | 无 | ⬜ P3 只读页，P5 正式界面 |
+| BFF | 对前端提供 REST / SSE，隔离上游 ID 和事件 | 无 | ⬜ P2 剩余门槛 |
+| Project Service | 需求、证据、产物、方案的权威记录与规则校验 | `src/mis/project_service`、`rules`、`units`、`schemas` | ✅ P1 |
+| DeerFlow Adapter | 提交任务、对账、暂停恢复、接收 Artifact | `src/mis/adapters` | 🟡 缺 SSE 事件转换 |
+| Context Builder | 按项目和角色组装 Brief、需求、Evidence、已审核经验 | 混在 `task_bridge` | ⬜ 需拆成 `build_context` |
+| Memory Service | 知识与经验的检索、晋升、有效性管理 | 无 | ⬜ P3～P5 |
+| Evolution Service | 错误整理、改进草案、回归与发布 | 无 | ⬜ |
+| Tool Gateway | 领域工具、预算、缓存、Evidence 登记 | 无 | ⬜ P3 模拟，P4 真实 |
+| DeerFlow | Agent 执行、分派、Checkpoint、Sandbox | 上游 v2.2.0 + `src/mis/agents` | ✅ / 🟡 Sandbox |
+
+## 4. MIS 代码分在两个进程里
+
+- `src/mis/adapters`、`project_service` 等运行在 MIS 后端。
+- `src/mis/agents` 通过官方扩展接口装进 DeerFlow Gateway 进程。
+
+这符合 ADR-0002“只用官方扩展、不改核心”，但部署和版本要按两部分管理；改 `agents/` 下的代码需要重启 Gateway。
+
+## 5. 一次规划运行：目标流程与已跑通部分
+
+| 步骤 | 目标流程 | 现状（P2-0F） |
+|---|---|---|
+| 1 | 用户确认需求基线 | ⬜ 没有前端和 BFF |
+| 2 | BFF 分配 run_id | ⬜ |
+| 3 | 生成 Brief | 🟡 MIS 侧序列化 Brief，命令账本先记下提交意图 |
+| 4 | Context Builder 按角色组装输入 | ⬜ 没有独立模块 |
+| 5 | Adapter 提交给 DeerFlow | ✅ 持久提交、对账、不自动重发 |
+| 6 | Lead 分派三个 Specialist | ✅ 完整性中间件补派漏掉的角色 |
+| 7 | Specialist 通过 Tool Gateway 取资料、登记 Evidence | ⬜ tools=[]，只读 Brief |
+| 8 | 返回 Artifact，MIS 校验后写成 draft | ✅ 3 个未审核 draft，重复接收幂等 |
+| 9 | Copilot 汇总 Plan，SSE 推送，人工采纳 | ⬜ |
+
+## 6. 记忆与知识（A12 之后）
+
+| 层 | 内容 | 存储 | 管理方式 |
+|---|---|---|---|
+| 项目记忆 | 需求版本、结论、证据、方案、测试结果 | `mis` | 业务记录，版本化 |
+| 跨项目知识 | 实验室文档 + **精选外部资料**（标准、期刊、厂商资料、技术博客）+ 经验 | `knowledge` + pgvector | 资料：人工选入、版本管理；经验：A2 晋升审核 |
+| 工作记忆 | 单次运行的中间状态 | `runtime` | 随运行，用完可清 |
+
+- **外部资料**：只存元数据（标题、标准号或 DOI、版本、链接、选入人和日期）、要点摘录和链接；全文仅限开放许可或已获授权。可作为 Evidence 来源，结论要对应到条款、段落或图表。
+- **经验 V1**：触发事件 → 候选 → 晋升池去重 → 人工审核 → 经验库；只做有效性（valid / contested / invalid）、人工修改和归档，使用事件只记录不计分。
+- **推迟启用**：C2 综合评分、评分成熟度、月度生命周期、Pin、分类有效期、评分历史。正式经验达到 50 条或 P7 评估时，由负责人决定是否启用。
+- **原生记忆**：DeerFlow 原生 MemoryMiddleware 关闭，不作正式记忆，也不复刻；继续优先调用 DeerMem 的抽取和去重能力，结果写入 `knowledge`，由 Context Builder 显式注入并记入 Trace。
+
+## 7. Agent 效果怎么改进（A12 主线）
+
+```text
+评测集 + 基准任务包 → 运行 → 按 Trace 定位错误 → 修改 Prompt / Skill / 配置
+      ↑                                                     ↓
+   新考题（A8，人决定）← 确认的错误        回归对比 → 人工批准 → 发布新版本
+```
+
+- 运行中不允许 Agent 修改自己（A6）；所有改进离线完成。
+- 从 P3 起，每次修改 Prompt、Skill、模型或配置都要跑基准任务包和评测集开发集，退步项说明原因并经人工批准（开发计划 0.5 节）。
+- 现状：基准任务包 `raman_baseline` v0.1.0 已有；[评测集构建指南](design/evaluation_set_guide.md)是草案，还没有出题。经验记忆只是辅助线索。
+
+## 8. 开发计划（A12 之后）
+
+| 阶段 | 回答的问题 | 状态 | A12 带来的变化 |
+|---|---|---|---|
+| P0 工程基础与基准任务包 | 怎么协作、怎么验收 | ✅ 完成 | — |
+| P1 核心数据契约与 Project Service | 平台记录什么 | ✅ 实现并合并 `main`，人工评审记录待核对 | — |
+| P2 DeerFlow 集成验证 | DeerFlow 能否满足集成要求 | 🟡 进行中，11 项门槛约 5 项通过 | 不实现评分与生命周期引擎 |
+| P3 Stage 1 最小闭环 + 只读页 | 能否端到端跑通 | ⬜ | 开始执行评测回归门槛；经验只记录触发事件和候选 |
+| P4 真实数据源接入 | 能否用真实资料工作 | ⬜ | **新增精选外部资料入库**；经验只做存储、有效性和使用事件，不做评分 |
+| P5 正式产品界面 | 用户怎么用 | ⬜ | 经验页面只做审核和人工管理；**新增外部资料管理** |
+| P6 Stage 2 衔接 | 方案怎么交给工程 | ⬜ | — |
+| P7 测试验证与 Re-plan | 测试失败怎么办 | ⬜ | 测试结果关联经验并触发复核；**评估是否启用 C2 评分** |
+| P8+ 后续扩展 | — | 暂不细化 | — |
+
+和 A12 之前相比，P4、P5 的经验工作量明显减少（评分引擎、成熟度、生命周期、评分历史、评分页面都不做），增加的是外部资料入库和管理，以及贯穿各阶段的评测回归。
+
+## 9. P2 门槛进展
+
+| 门槛 | 状态 | 依据 |
+|---|---|---|
+| Backend 独立调用、版本锁定 | ✅ | commit 与镜像 digest 已固定；许可证核查没找到记录 |
+| Copilot + 三个 Specialist 最小场景、并行 | ✅ | P2-0F 真实闭环；并行只证明约 3.9 秒模型调用重叠 |
+| 原生 Context 隔离、摘要与硬约束保真 | ⬜ | 摘要功能目前关闭；离线部分不需要 Docker |
+| 默认记忆隔离 / DeerMem 复用 | 🟡 | 隔离已做；DeerMem 复用未做，本项可选 |
+| Artifact 写入、幂等、部分失败 | ✅ | P2-0E、0F |
+| SSE + React 最小接入 | ⬜ | 只有事件信封函数；不需要 Docker |
+| A4 暂停与恢复、重启 | ✅ | P2-0D 补验 |
+| PostgreSQL Checkpoint | ✅ | Checkpoint 恢复报告 |
+| Sandbox 隔离与清理 | 🟡 | 能运行；不替代完整安全验收 |
+| C1 Span / trace_id 关联 | ⬜ | 还没有 trace schema；不需要 Docker |
+| 架构设计定稿、ADR-0002 验证记录 | ⬜ | 等前面各项有结论 |
+
+## 10. 接下来：公司电脑上的预开发顺序
+
+公司电脑没有 Docker，测试库在个人电脑上；预开发只依赖 Adapter 规整后的事件和 Neon 开发库，统一标注“未接真实 Runtime 验证”，推送后以 CI 结果为准。
+
+| 顺序 | 内容 | 对应 | 是否需要 Docker |
+|---|---|---|---|
+| 1 | BFF + SSE，对接事件信封和 Adapter | P2 剩余门槛 | 不需要 |
+| 2 | C1 Trace：`trace` schema、Span 写入、run_id / trace_id 关联 | P2 C1 门槛、P3 | 不需要 |
+| 3 | 把 Context Builder 拆成 `build_context` | P3 前置 | 不需要 |
+| 4 | 只读页面（React，只调 BFF） | P2 / P3 | 不需要 |
+| 并行 | 评测集 M1：从 `raman_baseline` 拆约 50 道单步题，写格式校验和判分脚本 | A12 主线 | 不需要 |
+| 之后 | Tool Gateway 联调、Sandbox 隔离验收 | P2 / P3 | 需要，回个人电脑做 |
+
+## 11. 待处理事项
+
+- **几份文档的状态描述过时**：P2 报告第 6～8 行仍写“P2-0B 尚未执行”；ADR-0002 第 94 行写“该报告尚未生成”；开发计划 P2 勾选框全空；总体架构写 Sandbox 在 CI / 远程环境验证，实际在个人电脑上做。
+- **D2 模型供应商**：开发计划仍写“未定”，P2 实际在用 gpt-6-luna；按评测集指南 M3 用评测结果作为 D2 的依据。
+- **评测集构建指南**仍是草案，待负责人评审。
+- **公司电脑跑不了全部测试**：`MIS_TEST_DATABASE_URL` 指向个人电脑的 Docker；可在 Neon 建一个测试分支自行配置，或以 CI 为准。

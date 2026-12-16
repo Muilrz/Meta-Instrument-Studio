@@ -151,7 +151,7 @@ MIS Conversation / Instrument Project Workspace
 - [E2] `procurement-candidates-2026-11-01.json`：4 个采购候选及其提交和代码路径。
 - [E3] `code-evidence-2026-11-01.json`：13 个固定提交文件的 URL、摘要哈希和接口摘录；其中含部署说明抽查。
 - [E4] `license-and-lifecycle-evidence-2026-11-01.json`：关键许可证和维护声明摘录。
-- `*-tree.json`：入围项目的代码树快照，用于定位源码；不是本地部署或运行记录。
+- `*-tree.json`：入围项目的代码树快照，用于定位源码；不是本地部署或运行记录。2026-12-16 精简 docs 时已从当前版本删除（共 11 个），需要时用 `git show 2c833de:docs/research/<仓库名>-tree.json` 取回。
 
 官方来源（URL 保留为代码文本，便于复制或在后续核验时使用）：
 

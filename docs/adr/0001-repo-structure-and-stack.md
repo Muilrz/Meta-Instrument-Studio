@@ -3,6 +3,7 @@
 - 状态：提议中（待评审）；数据库部分及 C1 Trace 存储与保留策略、C2 经验评分与生命周期存储规划已由负责人确认
 - 日期：2026-11-05
 - 修订：
+  - 2026-12-16，“目录结构”一节按当前仓库更新（新增 db/、migrations/、compose.yaml、docs/schemas、docs/spike 等）；不改变本 ADR 整体待评审状态
   - 2026-12-15，按需求清单 A12：统一知识库加入精选外部资料；C2 评分、评分历史和自动生命周期推迟启用，knowledge schema 的 V1 只建经验有效性、使用事件和审核管理记录，存储边界不变
   - 2026-11-08，落实已确认的 C1/C2：Trace 标准、采集与保留策略，以及 knowledge schema 的经验评分、使用事件、评分历史和生命周期存储；不改变本 ADR 整体待评审状态
   - 2026-11-05，数据库由“SQLite 起步、正式换 PostgreSQL”改为“从 P1 起统一使用 PostgreSQL”，并新增存储总览一节
@@ -145,19 +146,33 @@ P0 的 Raman 基准任务包**全部使用合成资料**：器件、厂商、实
 ```text
 MIS/
 ├─ README.md                  项目入口和快速上手
-├─ CLAUDE.md / AGENTS.md      AI 会话的入口：先读什么、要守哪些规则
-├─ pyproject.toml / uv.lock   依赖
-├─ src/mis/                   平台代码（P1 起加入 schemas、project_service、adapters 等子包）
-├─ tests/                     自动化测试
+├─ CLAUDE.md / AGENTS.md      AI 会话的入口：先读什么、要守哪些规则（CLAUDE.md 只引用 AGENTS.md）
+├─ pyproject.toml / uv.lock   依赖，ruff 与 pytest 配置；.python-version 固定 Python 3.12
+├─ .env.example               环境变量模板；.env 只在本地，不提交
+├─ compose.yaml               本地 Docker PostgreSQL（能运行 Docker 的环境使用）
+├─ alembic.ini / migrations/  数据库迁移
+├─ db/init.sql                初始化 schema 与数据库角色
+├─ src/mis/                   平台代码
+│  ├─ schemas/                P1 业务对象；export.py 导出到 docs/schemas/
+│  ├─ project_service/        业务记录读写、决策、影响分析、备份导出
+│  ├─ rules/                  确定性规则校验
+│  ├─ units/                  单位换算
+│  ├─ importers/              基准任务包导入
+│  ├─ adapters/               DeerFlow Adapter，运行在 MIS 后端
+│  └─ agents/                 MIS 扩展，经官方扩展接口加载进 DeerFlow Gateway 进程
+├─ tests/                     自动化测试；tests/data/ 放测试数据
 ├─ fixtures/                  基准任务包，每个包独立带版本号
 │  └─ raman_baseline/
 ├─ docs/
 │  ├─ README.md               文档地图
 │  ├─ architecture.md         目标架构
+│  ├─ platform_overview.md    现状总览（附 HTML 图形版）
 │  ├─ plans/                  开发计划、阶段任务说明
-│  ├─ design/                 设计文档、需求清单
+│  ├─ design/                 设计文档、需求清单、评测集指南
 │  ├─ adr/                    架构决策记录
 │  ├─ reviews/                阶段报告、审查记录
+│  ├─ schemas/                由代码导出的 JSON Schema，CI 检查与代码一致
+│  ├─ spike/                  P2 验证报告与验证脚本（P2 验收后整理）
 │  └─ research/               选型调研资料（只读存档）
 └─ .github/workflows/         CI
 ```
