@@ -1,6 +1,8 @@
 # P2 DeerFlow 集成预检与验证记录
 
-> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。
+> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。0F 之后的剩余门槛见[第 25 节](#25-p2-0f-之后的剩余门槛2026-12-16)，执行顺序见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
+>
+> 下面的日期、范围、分支和状态是 P2-0A 时的记录，保留原样。
 
 - 日期：2026-11-08（Asia/Singapore）
 - 本次范围：**P2-0A 基线冻结与环境预检**；P2-0B 尚未执行。
@@ -122,6 +124,8 @@ P1 实现提交 `dd304c0` 位于 `origin/main` 历史中。仓库 `docs/reviews/
 | B5 | Spike 时间盒、负责人和停止/重新评估条件 | 计划只要求开始前约定，尚无批准记录 |
 | V1 | 实际配置版本/Hash、postgres extra 安装、双驱动 TLS、独立启动、错误配置防回退 | 待 P2-0B 验证 |
 | V2 | Memory 无写入/读回/注入及候选 API、Sandbox 隔离/清理、恢复幂等 | 源码入口已定位，实测未执行 |
+
+2026-12-16 补注（不改上表的历史结论）：B2 已于第 15、18 节通过受限身份和 runtime 初始化闭合；B3 已于第 24 节以负责人个人电脑 Docker Desktop 与固定镜像 digest 闭合，CI 亦为 Docker；B4 已确认 OpenAI `gpt-6-luna`（Responses API）与 10 USD 累计预算（第 9、10 节）；B1 P1 最终人工评审和 B5 时间盒仍未登记。
 
 建议时间盒（**提议，未批准**）：P2-0B 两个工作日，第一天完成 Docker/镜像、依赖、受限 DB 与 Backend 无 UI 启动；第二天完成 PostgreSQL 重启恢复、防回退负例、Memory 隔离和 Sandbox 冒烟并汇报。完整 P2（角色、Adapter、结构化产物、A4、Context/SSE 等）另行约定时间盒，不能把两天视为完整 P2 承诺。关键门槛在约定时间盒内无法通过配置/官方扩展/薄适配满足时，保留失败证据并按 ADR-0002 交负责人评估，不改核心引擎或静默换 Runtime。
 
@@ -959,3 +963,19 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 - 完整本地回归 **266 passed、1 skipped in759.55s（收集267）**；相对上轮新增1项角色/工具边界与容器配置测试。随后Token配置修复的相关22项测试通过；ruff、format（98文件）、Schema一致性和diff检查通过。显式P2存储opt-in仍默认跳过，不重跑数据库/Checkpoint/A4 Smoke。
 - 仓库外证据：`sandbox-0f-preflight.json`、`sandbox-0f-runtime-initial-token-limit.json`、`agents-live-0f*.json`、`multi-agent-0f*.json`、`gateway-0f*.log/yaml`、`pytest-0f.txt`。初始前检脚本曾把原生create的位置参数传错，未调用模型，已改为显式关键字参数并通过真实前检；未修改上游以迁就脚本。
 - 实现提交 **`abcc64f`** 已推送当前功能分支；[Docker CI #45029802324](https://github.com/Muilrz/Meta-Instrument-Studio/actions/runs/45029802324) 的test job **137230656039全绿**，实际 **266 passed、1 skipped in2.84s（收集267）**，Lint/format/Schema一致性均成功。无需沿用上轮本地异常的提交例外。无main合并、无P3开发；此次解除的是容器Sandbox功能和本固定真实协作阻塞，不替代完整P2安全验收或火绒告警人工复核。
+
+## 25. P2-0F 之后的剩余门槛（2026-12-16）
+
+本节只汇总第 19–24 节之后仍未闭合的项目，替代第 20.5、23.4 节中已过时的“剩余”列表（其中真实三角色返回、Lead 汇总和候选写入已在第 24 节通过）。执行顺序与设备分工见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
+
+| 门槛 | 剩余内容 | 需要 Docker |
+|---|---|---|
+| 版本与许可证 | 锁定依赖和镜像系统包的逐项许可证 / SBOM 登记 | 否 |
+| Context | `build_context` 实现；跨项目 / 角色隔离与预算离线测试；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 离线部分否，真实压缩是 |
+| DeerMem | 候选抽取 / 去重复用或轻量回退结论（可选，P3 候选生成前必须明确） | 否 |
+| REST / SSE + React | 最小 BFF、MIS 事件格式、ID 映射查询、断线重连与快照、错误归一化、React 验证页 | 离线部分否，真实联调是 |
+| Sandbox | 同一规划内不同 Specialist 的隔离、网络 / 资源负例、取消清理；火绒告警独立复核 | 是 |
+| C1 | 关键 Span 采集、run_id / trace_id 关联、层级与内容导出的适配路径证据 | 否 |
+| 收尾 | P1 最终人工评审记录；架构设计定稿；ADR-0002 验证记录；`docs/reviews/P2_report.md` | 否 |
+
+预算 Guard、并发恢复和跨进程预算治理保持 Spike 级实现，正式治理随 P3 Orchestrator 与 Trace 一起实现。

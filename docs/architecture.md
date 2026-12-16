@@ -13,6 +13,7 @@ MetaInstrumentStudio 旨在把科研仪器研发过程中原本分散的工作�
 - 2026-11-08，Context 运行管理直接复用 DeerFlow，MIS Context Builder 收敛为业务组装；DeerMem 通用候选抽取/去重/整合优先验证后复用，正式经验仍由 A2/C2 管理。
 - 2026-11-08，在第 5 节增加已确认的 C1 Trace 可观测性与 C2 经验评分、生命周期高层架构；不改变既有章节编号。
 - 2026-12-15，按需求清单 A12：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 经验只做有效性保护和人工管理；原生记忆不直接启用、不复刻。
+- 2026-12-16，部署说明补充 Docker Sandbox 的实际验证环境（负责人个人电脑与 Docker CI）
 
 ## 1. Core Idea
 
@@ -379,7 +380,7 @@ MIS Data Layer · PostgreSQL + pgvector
 
 Gateway / Harness 表示 DeerFlow Backend 的逻辑边界，具体服务拓扑由锁定版本决定。DeerFlow 不直接写入 MIS 业务主数据；所有业务写入经 MIS 服务。原始文件按既有方案由 MIS 保存文件及数据库引用。
 
-P2 验证最小独立调用与集成，不部署正式产品；P3 建立自研 React 只读页与 Trace，P5 扩展正式工作空间。Docker Sandbox 在具备 Docker 的 CI / 远程环境验证，不要求在受限制的 Windows 开发机安装 Docker。具体环境、上游 commit 和隔离能力仍需验证，不把本部署图视为已上线事实。
+P2 验证最小独立调用与集成，不部署正式产品；P3 建立自研 React 只读页与 Trace，P5 扩展正式工作空间。Docker Sandbox 在具备 Docker 的环境验证（目前为负责人个人电脑和 Docker CI；P2-0F 已在个人电脑上跑通容器 Sandbox），不要求在受限制的 Windows 开发机安装 Docker。具体环境、上游 commit 和隔离能力仍需验证，不把本部署图视为已上线事实。
 
 
 ---

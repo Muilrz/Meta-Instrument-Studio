@@ -9,7 +9,7 @@
 | 平台最终要做成什么样 | [architecture.md](architecture.md) | 目标架构，V4.0；已同步 DeerFlow / MIS 职责与独立部署 |
 | 现在做到哪了：目录、各层实现状态、A12 之后的计划、接下来做什么 | [platform_overview.md](platform_overview.md)，图形版 [platform_overview.html](platform_overview.html) | 介绍文档，2026-12-16 汇总，不新增决定；冲突时以需求清单、ADR、开发计划为准 |
 | 分几个阶段做、每阶段做什么、怎样算完成 | [plans/development_plan.md](plans/development_plan.md) | v0.3.0，待评审；按 A12 调整 P4/P5/P7：外部资料入库，C2 评分推迟启用，新增效果改进主线 |
-| 当前阶段（P2）具体怎么做 | [plans/P2_deerflow_integration.md](plans/P2_deerflow_integration.md) | 任务说明；Spike 进行中，P2-0F 容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收已通过，已通过项与剩余门槛见验证报告第 24 节 |
+| 当前阶段（P2）具体怎么做 | [plans/P2_deerflow_integration.md](plans/P2_deerflow_integration.md) | 任务说明：逐项进度、下一步和设备分工；完整 P2 尚未验收 |
 | Agent 架构要满足哪些要求、已经做了哪些决定 | [design/agent_architecture_requirements.md](design/agent_architecture_requirements.md) | 持续更新；A1–A12、C1、C2 已确认（A12：知识以精选外部资料为主，C2 评分推迟启用）；B1、B2 的实现绑定在 P2 验证定稿 |
 | Agent 内部模块、接口、数据流和执行机制 | [design/agent_architecture.md](design/agent_architecture.md) | 八章 V1 基线：Context Builder 轻量化，DeerMem 候选复用与审核隔离，P4/P5 继续治理细化 |
 | 评测集怎么构建、谁出题、怎么判分 | [design/evaluation_set_guide.md](design/evaluation_set_guide.md) | 草案，待负责人评审；三层评测、AI 辅助出题与人工审核、开发集与留出集 |
@@ -22,7 +22,7 @@
 
 ## P2 验证记录
 
-主报告是 [spike/P2_deerflow_integration.md](spike/P2_deerflow_integration.md)，第 24 节为最新结果；完整 P2 尚未验收。各专项报告：
+主报告是 [spike/P2_deerflow_integration.md](spike/P2_deerflow_integration.md)，第 24 节为最新结果，第 25 节汇总剩余门槛；完整 P2 尚未验收。各专项报告：
 
 | 批次 | 报告 | 要点 |
 |---|---|---|

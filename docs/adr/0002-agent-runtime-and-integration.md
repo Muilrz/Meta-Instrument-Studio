@@ -1,14 +1,17 @@
 # ADR-0002 Agent Runtime 与 MIS 集成边界
 
-- 状态：已接受（技术路线已确认；P2 集成验证尚未执行，不代表能力验收通过）
+- 状态：已接受（技术路线已确认；P2 集成验证进行中，完整 P2 尚未验收，不代表能力验收通过）
 - 日期：2026-11-08
 - 决策人：项目负责人
 - 修订：2026-11-08，正式采用 DeerFlow Backend + MIS 自研 Web UI + MIS 自有业务后端，替代原 P2 多框架完整对比策略
 - 修订：2026-11-08，明确原生 Context 复用及 DeerMem 候选抽取/去重/整合的受控复用路线；保留 MIS 权威数据、A2 人工晋升和 C2 经验治理
 - 修订：2026-12-15，负责人确认需求清单 A12：复核并否决“直接启用原生记忆”和“复刻原生记忆”两种替代方案，维持 DeerMem 受控复用；C2 评分与自动生命周期推迟启用，V1 只做有效性保护和人工管理；自进化以离线 harness 改进为主线
+- 修订：2026-12-16，只更新状态描述：P2 集成验证已开始、Spike 报告已生成；决策内容不变
 - 相关：[总体架构](../architecture.md)、[Agent 内部架构设计](../design/agent_architecture.md)、[需求清单](../design/agent_architecture_requirements.md)、[开发计划](../plans/development_plan.md)、[ADR-0001](0001-repo-structure-and-stack.md)
 
 验证记录（2026-11-15）：P2-0B 真实 Gateway Smoke、P2-0C 集成与 P2-0D 诊断/恢复证据见 [P2 Spike 报告第 19–21 节](../spike/P2_deerflow_integration.md)。选型决定不变，完整 P2 验收仍待关键缺口闭合；历史正文的“尚未执行”描述保留为决策当时状态。
+
+验证记录（2026-12-16）：P2-0E Artifact 接收与 P2-0F 容器 Sandbox、三个真实 Specialist + Lead 汇总已通过，见 Spike 报告第 23–24 节；剩余门槛见[第 25 节](../spike/P2_deerflow_integration.md#25-p2-0f-之后的剩余门槛2026-12-16)。选型决定不变。
 
 ## 背景
 
@@ -103,7 +106,7 @@ P2 改为 DeerFlow Integration Spike，不再要求至少两个框架完成全�
 - Docker Sandbox 文件、网络、资源隔离和失败清理；隔离需求以实测为准。
 - C1 关键 Span、MIS run_id / OpenTelemetry trace_id 关联和导出能力，可通过适配器实现；正式 Trace 存储与 Viewer 在 P3 实现。
 
-产出计划中的 `docs/spike/P2_deerflow_integration.md`，逐项记录版本、配置、测试、结果和缺口，并更新本 ADR 的验证记录。该报告尚未生成，不能视作完成证明。
+产出计划中的 `docs/spike/P2_deerflow_integration.md`，逐项记录版本、配置、测试、结果和缺口，并更新本 ADR 的验证记录。该报告已生成并持续更新（见文件开头的验证记录）；报告存在本身不代表门槛通过，以其中逐项结论为准。
 
 ## 后果与重新评估条件
 

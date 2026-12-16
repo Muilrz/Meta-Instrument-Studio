@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MIS 平台架构实现</title>
-<meta name="claude:search" content="一页架构与进度总览，展示 MIS 平台的工作区目录、分层结构和每个模块的实现状态，以及知识与经验的管理方式、Agent 效果改进主线、各开发阶段的状态和预开发顺序。包含分层架构图、规划流程对照、P2 验收门槛和阶段路线表。类似系统架构图加项目进度看板，铝灰底色，橙色标出部分完成的模块。">
+<meta name="claude:search" content="一页架构与进度总览，展示 MIS 平台的工作区目录、分层结构和每个模块的实现状态，以及知识与经验的管理方式、Agent 效果改进主线、各开发阶段的状态和下一步。包含分层架构图、规划流程对照、P2 验收门槛和阶段路线表。类似系统架构图加项目进度看板，铝灰底色，橙色标出部分完成的模块。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
@@ -142,7 +142,7 @@ footer{font-size:13px;color:var(--mut)}
 <a href="#improve">效果改进</a>
 <a href="#plan">开发计划</a>
 <a href="#gates">P2 门槛</a>
-<a href="#next">预开发顺序</a>
+<a href="#next">下一步</a>
 <a href="#todo">待处理</a>
 </nav>
 
@@ -413,8 +413,8 @@ footer{font-size:13px;color:var(--mut)}
 <tbody>
 <tr><td>P0 工程基础与基准任务包</td><td>怎么协作、怎么验收</td><td><span class="chip ok">完成</span></td><td>—</td></tr>
 <tr><td>P1 核心数据契约与 Project Service</td><td>平台记录什么</td><td><span class="chip ok">完成</span></td><td>已合并 <code>main</code>，人工评审记录待核对</td></tr>
-<tr><td>P2 DeerFlow 集成验证</td><td>DeerFlow 能否满足集成要求</td><td><span class="chip part">进行中</span></td><td>11 项门槛约 5 项通过；不实现评分与生命周期引擎</td></tr>
-<tr><td>P3 Stage 1 最小闭环 + 只读页</td><td>能否端到端跑通</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>开始执行评测回归门槛；经验只记录触发事件和候选</td></tr>
+<tr><td>P2 DeerFlow 集成验证</td><td>DeerFlow 能否满足集成要求</td><td><span class="chip part">进行中</span></td><td>11 项门槛 4 项通过、3 项部分通过；不实现评分与生命周期引擎；评测集 M1 在本阶段并行</td></tr>
+<tr><td>P3 Stage 1 最小闭环 + 只读页</td><td>能否端到端跑通</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>完成评测集 M2 并跑出回归基线，之后执行评测回归门槛；经验只记录触发事件和候选</td></tr>
 <tr><td>P4 真实数据源接入</td><td>能否用真实资料工作</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>精选外部资料入库；经验只做存储、有效性和使用事件，不做评分</td></tr>
 <tr><td>P5 正式产品界面</td><td>用户怎么用</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>外部资料管理；经验页面只做审核和人工管理</td></tr>
 <tr><td>P6 Stage 2 衔接</td><td>方案怎么交给工程</td><td><span class="chip no">未开始</span></td><td>—</td></tr>
@@ -429,7 +429,7 @@ footer{font-size:13px;color:var(--mut)}
 
 <section class="band alt" id="gates">
 <div class="wrap">
-<h2>P2 门槛：5 项基本通过，4 项未做</h2>
+<h2>P2 门槛：4 项通过，3 项部分通过，4 项未做</h2>
 <div class="bar" role="img" aria-label="11 项门槛中 5 项通过、2 项部分完成、4 项未做">
 <div class="ok" style="width:45.5%">5 通过</div>
 <div class="part" style="width:18.2%">2 部分</div>
@@ -440,7 +440,7 @@ footer{font-size:13px;color:var(--mut)}
 <table class="stack">
 <thead><tr><th>门槛</th><th>状态</th><th>依据</th></tr></thead>
 <tbody>
-<tr><td>Backend 独立调用、版本锁定</td><td><span class="chip ok">通过</span></td><td>commit 与镜像 digest 已固定；许可证核查没找到记录</td></tr>
+<tr><td>Backend 独立调用、版本锁定</td><td><span class="chip part">部分</span></td><td>commit 与镜像 digest 已固定，根许可证 MIT；依赖与镜像的许可证 / SBOM 未登记</td></tr>
 <tr><td>Copilot + 三个 Specialist 最小场景、并行</td><td><span class="chip ok">通过</span></td><td>P2-0F 真实闭环；并行只证明模型调用有约 3.9 秒重叠</td></tr>
 <tr><td>原生 Context 隔离、摘要与硬约束保真</td><td><span class="chip no">未做</span></td><td>摘要功能目前关闭<span class="tag">离线部分不需要 Docker</span></td></tr>
 <tr><td>默认记忆隔离 / DeerMem 复用</td><td><span class="chip part">部分</span></td><td>隔离已做（记忆关闭）；DeerMem 复用没做，本项可选</td></tr>
@@ -448,7 +448,7 @@ footer{font-size:13px;color:var(--mut)}
 <tr><td>SSE + React 最小接入</td><td><span class="chip no">未做</span></td><td>只有事件信封函数<span class="tag">不需要 Docker</span></td></tr>
 <tr><td>A4 暂停与恢复、重启</td><td><span class="chip ok">通过</span></td><td>P2-0D 补验，跨 Gateway 重启</td></tr>
 <tr><td>PostgreSQL Checkpoint</td><td><span class="chip ok">通过</span></td><td>Checkpoint 恢复报告</td></tr>
-<tr><td>Sandbox 隔离与清理</td><td><span class="chip part">部分</span></td><td>能运行；报告说明不替代完整的安全验收</td></tr>
+<tr><td>Sandbox 隔离与清理</td><td><span class="chip part">部分</span></td><td>能运行；不同 Specialist 隔离、网络 / 资源负例、取消清理、火绒复核未做</td></tr>
 <tr><td>C1 Span / trace_id 关联</td><td><span class="chip no">未做</span></td><td>还没有 trace schema<span class="tag">不需要 Docker</span></td></tr>
 <tr><td>架构设计定稿、ADR-0002 验证记录</td><td><span class="chip no">未做</span></td><td>等前面各项有结论后补记</td></tr>
 </tbody>
@@ -459,16 +459,17 @@ footer{font-size:13px;color:var(--mut)}
 
 <section class="band" id="next">
 <div class="wrap">
-<h2>预开发顺序：先补产品通路和 Trace</h2>
+<h2>下一步：先补 P2 剩余门槛</h2>
 <div class="steps">
-<div class="step"><b>BFF + SSE</b><span>P2 剩余门槛，对接已有的事件信封和 Adapter。不需要 Docker。</span></div>
-<div class="step"><b>C1 Trace</b><span>trace schema、Span 写入、run_id / trace_id 关联；覆盖 P2 的 C1 门槛。不需要 Docker。</span></div>
-<div class="step"><b>拆出 Context Builder</b><span>从 task_bridge 分离成独立的 build_context 函数。不需要 Docker。</span></div>
-<div class="step"><b>只读页面</b><span>React 页面只调 BFF，展示运行状态和 draft。不需要 Docker。</span></div>
+<div class="step"><b>最小 BFF REST / SSE</b><span>SSE + React 门槛：事件格式、ID 映射查询、断线重连、错误归一化。不需要 Docker。</span></div>
+<div class="step"><b>build_context 与压缩保真</b><span>Context 门槛：角色 / 项目隔离、预算、硬约束和 Evidence ID 保留的离线测试。不需要 Docker。</span></div>
+<div class="step"><b>C1 适配路径</b><span>关键 Span、run_id / trace_id 关联与导出，Spike 级；正式 trace schema 在 P3。不需要 Docker。</span></div>
+<div class="step"><b>React 最小验证页</b><span>只调 BFF，展示运行进度、draft 和 A4 提问回答。不需要 Docker。</span></div>
 <div class="step par"><b>评测集 M1</b><span>从 raman_baseline 拆约 50 道单步题，写格式校验和判分脚本。A12 主线，不需要 Docker。</span></div>
-<div class="step later"><b>Tool Gateway 联调、Sandbox 验收</b><span>和 DeerFlow 工具挂载、容器隔离有关，回个人电脑做。</span></div>
+<div class="step later"><b>个人电脑补真实验证</b><span>Sandbox 隔离细项、开启摘要后的真实压缩、SSE 与真实 Gateway 联调。需要 Docker。</span></div>
+<div class="step later"><b>P2 收尾</b><span>许可证 / SBOM、DeerMem 结论、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告。</span></div>
 </div>
-<p class="note">预开发代码统一标注“未接真实 Runtime 验证”，只依赖 Adapter 规整后的事件；推送后以 CI 结果为准，再用个人电脑上的 P2 真实证据回放核对。</p>
+<p class="note">完整安排以 docs/plans/P2_deerflow_integration.md 的“下一步”为准。公司电脑上的代码统一标注“未接真实 Runtime 验证”，只依赖 Adapter 规整后的事件；推送后以 CI 结果为准，再回个人电脑做真实联调。</p>
 </div>
 </section>
 
@@ -476,10 +477,9 @@ footer{font-size:13px;color:var(--mut)}
 <div class="wrap">
 <h2>待处理事项</h2>
 <ul class="obs">
-<li><b>几份文档的状态描述过时</b><span>P2 报告第 6～8 行仍写“P2-0B 尚未执行”；ADR-0002 第 94 行写“该报告尚未生成”；开发计划 P2 勾选框全空；总体架构写 Sandbox 在 CI / 远程环境验证，实际在个人电脑上做。</span></li>
-<li><b>D2 模型供应商仍写“未定”</b><span>P2 实际在用 gpt-6-luna；按评测集指南 M3，用评测结果作为 D2 的依据。</span></li>
-<li><b>评测集构建指南仍是草案</b><span>等负责人评审后再开始 M1 出题。</span></li>
+<li><b>评测集构建指南仍是草案</b><span>M1 开始出题前最好先评审一遍。</span></li>
 <li><b>公司电脑跑不了全部测试</b><span>测试库地址指向个人电脑的 Docker；可在 Neon 建测试分支自行配置，或以 CI 为准。</span></li>
+<li><b>P2 时间盒一直没登记</b><span>Spike 报告里只有提议，没有批准记录。</span></li>
 </ul>
 </div>
 </section>

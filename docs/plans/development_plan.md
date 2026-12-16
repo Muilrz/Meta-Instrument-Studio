@@ -1,4 +1,4 @@
-# MetaInstrumentStudio 开发计划（v0.3.0）
+# MetaInstrumentStudio 开发计划（v0.3.1）
 
 - 状态：草案，待评审
 - 日期：2026-11-05
@@ -15,6 +15,7 @@
   - v0.2.8（2026-11-08）：补充 P4/P5 经验治理持久化对象、审核审计关系及 MemoryUsageEvent 幂等验收；不扩大 P1 范围
   - v0.2.9（2026-11-08）：明确 Context 原生复用 + 轻量 MIS Brief、DeerMem 受控候选抽取/去重/整合复用与回退；不扩大 P1，不修改 A2/C2
   - v0.3.0（2026-12-15）：按负责人确认的需求清单 A12 调整 P4/P5/P7：知识库以精选外部资料和实验室文档为主，P4 增加外部资料入库；C2 评分、成熟度、自动生命周期推迟启用，P4/P5 只做有效性保护、人工管理和使用事件记录，P7 评估是否启用评分；自进化以评测驱动的离线 harness 改进为主线
+  - v0.3.1（2026-12-16）：评测集落到阶段——M1 为 P2 期间并行任务，M2 与回归基线列入 P3 范围和验收；P2 补执行记录并勾选已有证据的验收项；更新 D2、D4 状态
 - 依据：
   - [`docs/architecture.md`](../architecture.md)：目标架构
   - [`docs/research/MIS_Open_Source_Baseline_Research_2026-11-01.md`](../research/MIS_Open_Source_Baseline_Research_2026-11-01.md)：开源 baseline 选型调研
@@ -86,7 +87,7 @@ P0 建立一个固定的 **Raman 仪器方案任务包**，作为后续所有阶
 
 改进 Agent 效果主要靠评测驱动的离线 harness 改进（A6/A8），经验记忆只是辅助线索：
 
-- **评测集**：按[评测集构建指南](../design/evaluation_set_guide.md)分批建设，与基准任务包并行维护，留出集不参与改进。
+- **评测集**：按[评测集构建指南](../design/evaluation_set_guide.md)分批建设，与基准任务包并行维护，留出集不参与改进。M1 试点在 P2 期间并行进行（不阻塞 P2 门槛）；M2 的开发集 / 留出集划分须在 P3 开始改 Prompt / Skill 之前完成并冻结。
 - **回归门槛**：从 P3 起，每次修改 Prompt、Skill、模型或 Runtime / Adapter 配置，都要跑基准任务包和评测集开发集，对比前后结果；退步项要说明原因，经人工批准后才能发布。
 - **定位与转题**：确认的错误按 Trace 定位原因；是否转成新考题由人决定（A8），新题按版本规则加入，不修改已用于验收的版本。
 - 各阶段的评测集规模和里程碑在阶段任务说明中细化。
@@ -199,6 +200,8 @@ P1 与 P2 可以部分并行：P2 的 Spike 可以先用 P1 的草稿 schema。P
 
 **目标**：按照已接受的 [ADR-0002](../adr/0002-agent-runtime-and-integration.md)，验证 DeerFlow Backend + MIS 自研 UI / Backend 路线。路线已确定，集成能力尚待验证；**Spike 代码允许丢弃，不视为正式业务实现**。
 
+执行记录（2026-12-16）：P2-0B～0F 已完成真实 Gateway、四 Agent 协作、Artifact 接收、A4 / Checkpoint 恢复和容器 Sandbox 运行验证，下方已勾选有证据的项；Context 保真、REST / SSE + React、C1 适配和 Sandbox 隔离细项仍未完成。逐项进度和下一步见 [P2 任务说明](P2_deerflow_integration.md)，原始证据见 [Spike 报告](../spike/P2_deerflow_integration.md)。
+
 **设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A12、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
 
 ```text
@@ -241,13 +244,13 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 **验收标准**
 
 - [ ] DeerFlow Backend 不依赖上游 UI，可由 MIS 独立调用；版本、配置、镜像及许可证核查已登记。
-- [ ] Project Copilot 和三个 Specialist 完成固定最小场景，可并行任务确实并行；上下文、技能、工具和文件范围独立，Specialist 不直接通信。
+- [x] Project Copilot 和三个 Specialist 完成固定最小场景，可并行任务确实并行；上下文、技能、工具和文件范围独立，Specialist 不直接通信。
 - [ ] 原生 Context 隔离/摘要/文件卸载与轻量 Brief 组装验证通过；硬约束、Evidence ID 不丢且不同项目/角色无串扰。
 - [ ] 默认记忆不能自动写正式经验库/隐藏注入；DeerMem 抽取、去重、可选整合已用隔离测试样本验证复用边界、准确性、来源保留与回退方案。可选算法复用失败不自动阻断 Agent Runtime P2 验收，但必须在 P3 候选生成前明确回退。
-- [ ] AgentArtifact 结构化输出与 Project Service 写入通过，未知不当作满足；部分失败保留结果，重复事件或进程恢复不重复写入。
+- [x] AgentArtifact 结构化输出与 Project Service 写入通过，未知不当作满足；部分失败保留结果，重复事件或进程恢复不重复写入。
 - [ ] MIS SSE 事件转换和 React 最小接入通过；ID 映射、状态查询、断线恢复/快照及错误归一化有记录，浏览器不直连 DeerFlow。
-- [ ] A4 提问、持久暂停、回答 Evidence、重启恢复和重复回答幂等通过。
-- [ ] PostgreSQL Checkpoint 在独立 schema 中写入和恢复，业务记录不依赖 runtime 数据；不允许静默回退 SQLite 或仅内存。
+- [x] A4 提问、持久暂停、回答 Evidence、重启恢复和重复回答幂等通过。
+- [x] PostgreSQL Checkpoint 在独立 schema 中写入和恢复，业务记录不依赖 runtime 数据；不允许静默回退 SQLite 或仅内存。
 - [ ] Docker Sandbox 文件/网络/资源隔离与清理通过，含同一规划内不同 Specialist 的隔离验证。
 - [ ] C1 关键 Span、run_id / trace_id、层级和内容导出及适配路径有可复现证据，明确哪些只做 Spike、哪些在 P3 正式实现。
 - [ ] 输出 `docs/spike/P2_deerflow_integration.md`：记录环境、锁定 commit、配置、接口映射、复现命令、各门槛结果与缺口；该文档在 P2 执行后生成，不在本次文档更新中虚构结果。
@@ -273,6 +276,7 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - **只读查看页面**：项目概览、需求版本、任务与 Agent 进度、Artifact 列表、证据链（从 Plan 结论点到原文片段）、Plan 内容和规则检查结果、Trace 树与 Span 详情（可定位到 Artifact、Evidence、InstrumentPlan）、**经验事件流和候选经验**。使用 MIS 自研 React + TypeScript，不使用或扩展 DeerFlow Next.js UI；只读展示业务资料，A4 提问回答通过 BFF 最小交互完成，正式编辑留到 P5
 - **经验触发事件的记录**：按需求清单 A2 记录其中 4 类触发事件（用户纠正、用户回答提问、同类问题反复出现、项目复盘）并利用 P2 验证通过的 DeerMem 提取适配器（不可安全复用时使用轻量回退）生成候选经验，只进候选区、不得自动晋升；“测试失败”到 P7 才有。本阶段不做去重和晋升；建立 C2 相关数据契约，区分候选经验触发事件与经验使用事件 MemoryUsageEvent，后者的持久化在 P4 实现，计分待 C2 评分启用（A12）
 - **用户纠正的入口**：命令行提供纠正某条结论的命令，写入 P1 定义的 `UserCorrection`
+- **评测集与回归脚本（A12、0.5 节）**：完成评测集指南 M2，开发集 / 留出集划分并冻结；提供一条命令同时运行基准任务包和开发集并输出前后对比
 
 **范围外**
 
@@ -294,6 +298,7 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - [ ] **Trace**：验证关键事件 100% 采集、层级和执行内容可还原（保留期内）、静态 Prompt / Skill 不可变引用、Hash 去重和凭据脱敏；只读页面可查看树与 Span 详情，并定位业务产物与证据
 - [ ] **Trace 保留**：以可控时间验证普通运行满 90 天清理 Payload，Skeleton / Hash / 业务引用保留；基准运行和人工确认的错误案例内容永久保留，普通失败不自动永久保留；共享内容不被误删
 - [ ] **经验触发事件**：在基准任务上分别制造 4 类事件——用命令行纠正 SPEC-C 的一条结论、回答 Copilot 的一个提问、把基准任务包导入为 3 个不同的普通项目（`kind = normal`）并各运行一次，使 SPEC-C 的同一参数在 3 个项目中都为未知、执行一次项目复盘。每类事件都生成带来源证据的候选经验，并能在查看页面的事件流中看到
+- [ ] **评测集与回归基线**：开发集 / 留出集划分已冻结；P3 首个可运行版本在基准任务包和开发集上跑出基线并写进阶段报告；此后每次修改 Prompt、Skill、模型或 Runtime / Adapter 配置都有前后对比记录，退步项有原因说明和人工批准；留出集不参与改进
 - [ ] **不误触发**：可重复性验收中对同一个基准任务项目连续运行 N 次，以及对同一个普通项目重跑 3 次，都不产生“同类问题反复出现”的候选经验；没有上述事件的正常运行不产生任何候选经验
 
 ---
@@ -454,9 +459,9 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 | 编号 | 问题 | 最晚决策时间 | 当前状态 |
 |---|---|---|---|
 | D1 | 主技术栈和数据库 | P0 | 数据库**已确定**为 PostgreSQL 17 + pgvector；Python + uv 见 ADR-0001，待评审 |
-| D2 | LLM 供应商与模型、是否需要私有化部署、调用预算上限 | P2 | 无数据安全限制，可以使用外部模型 API、不需要私有化部署；供应商和预算未定 |
+| D2 | LLM 供应商与模型、是否需要私有化部署、调用预算上限 | P2 | 无数据安全限制，可以使用外部模型 API、不需要私有化部署（A5）。P2 使用 OpenAI `gpt-6-luna`（Responses API），P2 真实调用累计预算 10 USD；正式模型选择以评测集 M3 的比较结果为依据，后续阶段预算待定 |
 | D3 | 基准任务包的真实资料来源：用哪些实验室文档、论文，哪些需要脱敏 | P0 | P0 用合成资料（ADR-0001），真实资料推迟到 P4 |
-| D4 | DeerFlow Integration Spike 时间盒与验证环境 | P2 | 集成优先策略已确认（ADR-0002），不再要求两个框架完整对比；时间盒、Docker 环境与锁定 commit 待启动前登记 |
+| D4 | DeerFlow Integration Spike 时间盒与验证环境 | P2 | 集成优先策略已确认（ADR-0002），不再要求两个框架完整对比；DeerFlow v2.2.0 commit `58fc5bd` 已锁定；Docker 验证环境为负责人个人电脑与 GitHub Actions CI；时间盒未登记 |
 | D5 | Lab Knowledge 连接器选 RAGFlow 还是 Docling + 自建 | P4 | 连接器未定；统一知识库与向量索引采用 PostgreSQL knowledge schema + pgvector，遵循已确认的 C2 存储边界 |
 | D6 | 第一个接入的光学器件厂商 | P4 | 未定 |
 | D7 | 平台是否需要与现有 GitHub 子项目（SDK_Anlysis_Agent、Rapid_Optics_Studio）放在同一个仓库 | P0 | 建议分仓库（ADR-0001），待评审 |
