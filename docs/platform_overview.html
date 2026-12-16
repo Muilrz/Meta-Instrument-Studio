@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIS 平台架构实现</title>
+<meta name="claude:search" content="一页架构与进度总览，展示 MIS 平台的工作区目录、分层结构和每个模块的实现状态，以及知识与经验的管理方式、Agent 效果改进主线、各开发阶段的状态和下一步。包含分层架构图、规划流程对照、P2 验收门槛和阶段路线表。类似系统架构图加项目进度看板，铝灰底色，橙色标出部分完成的模块。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ececee);--mut:light-dark(#5b5f66,#9a9ea6);--card:light-dark(#ffffff,#1f2124);--acc:#ff4f00;--accs:light-dark(#ffe3d6,#3b1c0e);--off:light-dark(#d3d5d9,#2b2d31);--line:light-dark(#c9cbd0,#2e3034)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.08;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 18px;font-weight:700}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;max-width:64ch}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:26px}
+.fig{border-top:2px solid var(--ink);padding-top:10px}
+.fig b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:700}
+.fig b em{font-style:normal;color:var(--acc)}
+.fig span{font-size:14px;color:var(--mut)}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--ink);white-space:nowrap}
+nav a{color:var(--bg);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:6px;flex:none}
+nav a:hover,nav a:focus-visible{background:var(--acc);color:#fff;outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 16px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:30px;height:18px;border-radius:4px;display:inline-block}
+.sw.d{background:var(--card);border:1.5px solid var(--ink)}
+.sw.e{background:var(--accs);border:1.5px solid var(--ink)}
+.sw.p{background:var(--card);border:2.5px solid var(--acc)}
+.sw.t{border:1.5px dashed var(--mut)}
+.sw.x{background:var(--off)}
+.scroll{overflow-x:auto}
+figure{margin:0}
+.dia{background:var(--card);border-radius:14px;padding:12px}
+.dia svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{font-size:14px;color:var(--mut);margin-top:12px;max-width:80ch}
+svg text{font-family:Geist,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;fill:var(--ink)}
+svg .h{font-size:14px;font-weight:700}
+svg .s{font-size:12px;fill:var(--mut)}
+svg .sa{font-size:12px;fill:var(--acc);font-weight:500}
+svg .c{font-size:13px;font-weight:500;fill:var(--mut)}
+svg .mono{font-size:12px}
+svg .d{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+svg .e{fill:var(--accs);stroke:var(--ink);stroke-width:1.5}
+svg .p{fill:var(--card);stroke:var(--acc);stroke-width:2.5}
+svg .t{fill:none;stroke:var(--mut);stroke-width:1.5;stroke-dasharray:6 5}
+svg .x{fill:var(--off);stroke:none}
+svg .box{fill:none;stroke:var(--line);stroke-width:1.5}
+svg .ln{stroke:var(--ink);stroke-width:1.5;fill:none}
+svg .lt{stroke:var(--mut);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+svg .ah{fill:var(--ink)}
+svg .ahm{fill:var(--mut)}
+.alt{background:var(--card)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--bg);border-radius:10px;padding:16px 18px}
+.card p,.card li{font-size:15px}
+.card ul{margin:0;padding-inline-start:18px}
+.card li{margin-bottom:6px}
+.card.acc{background:var(--accs)}
+ol.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+ol.flow li{counter-increment:f;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.flow li::before{content:counter(f);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+ol.flow li.ok::before{background:var(--ink);color:var(--bg)}
+ol.flow li.part::before{background:var(--acc);color:#fff}
+ol.flow li.no::before{border:1.5px dashed var(--mut);color:var(--mut)}
+ol.flow b{display:block;font-weight:500}
+ol.flow small{display:block;font-size:14px;color:var(--mut)}
+ol.flow li.no b{color:var(--mut)}
+.loop{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:8px 0 14px}
+.loop div{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;font-size:15px;font-weight:500;flex:1 1 140px}
+.loop div small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.loop div.hi{border-color:var(--acc);border-width:2.5px}
+.loop i{align-self:center;font-style:normal;color:var(--mut);flex:none}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:6px 0 8px;font-size:14px;font-weight:700}
+.bar div{display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.bar .ok{background:var(--ink);color:var(--bg)}
+.bar .part{background:var(--acc);color:#fff}
+.bar .no{background:repeating-linear-gradient(135deg,var(--off) 0 8px,transparent 8px 14px);color:var(--ink)}
+.barkey{font-size:13px;color:var(--mut);margin-bottom:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:500;color:var(--mut);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:500}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--ink);color:var(--bg)}
+.chip.part{background:var(--acc);color:#fff}
+.chip.no{border:1.5px dashed var(--mut);color:var(--mut);padding:1px 9px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--acc);color:var(--acc);border-radius:4px;padding:0 6px;margin-inline-start:6px;white-space:nowrap}
+.new{display:inline-block;font-size:12px;background:var(--acc);color:#fff;border-radius:4px;padding:0 6px;margin-inline-end:6px;white-space:nowrap}
+ul.obs{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+ul.obs li{padding:14px 16px;background:var(--bg);border-radius:10px}
+ul.obs b{display:block;margin-bottom:4px}
+ul.obs span{font-size:15px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;counter-reset:s}
+.step{counter-increment:s;background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:16px}
+.step::before{content:"第 " counter(s) " 步";display:block;font-size:13px;color:var(--acc);font-weight:700;margin-bottom:6px}
+.step b{display:block;font-size:18px;line-height:1.25;margin-bottom:6px}
+.step span{font-size:14px;color:var(--mut)}
+.step.par{border-color:var(--acc)}
+.step.par::before{content:"并行";counter-increment:none}
+.step.later{border-style:dashed;border-color:var(--mut);background:transparent}
+.step.later::before{content:"之后";color:var(--mut)}
+.callout{margin-top:18px;padding:14px 16px;border-inline-start:4px solid var(--acc);background:var(--accs);border-radius:0 8px 8px 0;max-width:80ch}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre.tree{background:var(--card);border-radius:14px;padding:16px 18px;margin:0;font:13px/1.6 ui-monospace,Consolas,"Microsoft YaHei",monospace;white-space:pre}
+footer{font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>DeerFlow 负责执行，MIS 负责业务事实</h1>
+<p class="lead">浏览器只和 MIS 交互；Agent 运行在独立部署的 DeerFlow 里，产出经 MIS 校验后才写成业务记录。按 A12，知识以精选外部资料和实验室文档为主，Agent 效果主要靠评测驱动的离线 harness 改进。</p>
+<div class="figs">
+<div class="fig"><b>5 <em>/ 11</em></b><span>P2 门槛基本通过，另有 2 项部分完成</span></div>
+<div class="fig"><b>2 个进程</b><span>MIS 代码分在 MIS 后端和 DeerFlow 两处运行</span></div>
+<div class="fig"><b>P2 进行中</b><span>P0、P1 完成；P3～P7 未开始</span></div>
+</div>
+<p class="note">依据：<code>feat/p2-office</code> 分支 <code>2c833de</code>（2026-12-16），P2 代码停在 <code>b450811</code>（2026-11-22）。门槛状态是根据验证报告做的判断，不是正式验收结论。文字版见 <code>docs/platform_overview.md</code>。</p>
+</div>
+</header>
+
+<nav class="scroll" aria-label="页面目录">
+<a href="#dirs">工作区目录</a>
+<a href="#layers">分层结构</a>
+<a href="#flow">规划流程</a>
+<a href="#memory">记忆与知识</a>
+<a href="#improve">效果改进</a>
+<a href="#plan">开发计划</a>
+<a href="#gates">P2 门槛</a>
+<a href="#next">下一步</a>
+<a href="#todo">待处理</a>
+</nav>
+
+<section class="band alt" id="dirs">
+<div class="wrap">
+<h2>工作区目录</h2>
+<p>按 2026-12-16 的实际文件整理；本地另有 <code>.env</code>、<code>.venv</code>、<code>.pytest_cache</code>、<code>.ruff_cache</code>，都不提交。正式的目录约定见 ADR-0001“目录结构”。</p>
+<div class="scroll"><pre class="tree">MIS/
+├─ README.md / AGENTS.md / CLAUDE.md   项目入口；AI 会话规则（CLAUDE.md 只引用 AGENTS.md）
+├─ pyproject.toml / uv.lock / .python-version   Python 3.12 依赖与 ruff、pytest 配置
+├─ .env.example                        环境变量模板（.env 只在本地，不提交）
+├─ compose.yaml                        本地 Docker PostgreSQL（个人电脑用）
+├─ alembic.ini + migrations/           数据库迁移：0001 业务记录、0002 提问约束
+├─ db/init.sql                         初始化 schema 和 mis_admin / mis_app / mis_runtime 角色
+├─ .github/workflows/ci.yml            CI：任何分支 push 和 PR 都触发，用 Docker pgvector
+│
+├─ src/mis/                            平台代码
+│  ├─ schemas/          P1 业务对象（Pydantic），export.py 导出到 docs/schemas
+│  ├─ project_service/  业务记录读写、决策、影响分析、备份导出（P1）
+│  ├─ rules/            确定性规则校验（P1）
+│  ├─ units/            单位换算（Raman）
+│  ├─ importers/        基准任务包导入
+│  ├─ adapters/         DeerFlow Adapter：HTTP 客户端、任务关联、命令账本、A4 恢复、Artifact 接收（P2，运行在 MIS 后端）
+│  ├─ agents/           装进 DeerFlow 进程的 MIS 扩展：角色配置、完整性中间件、模型客户端（P2）
+│  └─ ids.py / fixtures.py
+│
+├─ tests/                              自动化测试 + tests/data
+├─ fixtures/raman_baseline/            基准任务包 v0.1.0（合成资料）：需求、检查点、器件页、厂商响应、实验室文档、论文
+│
+└─ docs/
+   ├─ README.md            文档地图
+   ├─ architecture.md      目标架构
+   ├─ platform_overview.md / .html   本文与图形版
+   ├─ plans/               开发计划、P1 / P2 任务说明
+   ├─ design/              需求清单、Agent 内部设计、评测集指南
+   ├─ adr/                 ADR-0000 模板、0001～0003
+   ├─ reviews/             P0、P1 阶段报告
+   ├─ schemas/             由代码导出的 JSON Schema，CI 检查与代码一致
+   ├─ spike/               P2 验证报告 + 验证脚本（P2 验收后整理）
+   └─ research/            2026-11-01 选型调研存档：报告 + 证据 JSON
+</pre></div>
+</div>
+</section>
+
+<section class="band" id="layers">
+<div class="wrap">
+<h2>分层结构与实现状态</h2>
+<div class="legend">
+<span><i class="sw d"></i>已实现并验证</span>
+<span><i class="sw p"></i>部分实现</span>
+<span><i class="sw t"></i>未开始</span>
+<span><i class="sw x"></i>有意关闭</span>
+<span><i class="sw e"></i>MIS 代码，但运行在 DeerFlow 进程里</span>
+</div>
+<figure>
+<div class="dia scroll">
+<svg viewBox="0 0 1000 900" role="img" aria-label="MIS 平台分层架构图：前端和 BFF 未开始；MIS 后端里 Project Service 已完成，DeerFlow Adapter 部分完成，Context Builder、Memory Service、Evolution Service、Tool Gateway 未开始，经验评分按 A12 推迟；DeerFlow 中 Copilot、三个 Specialist、MIS 扩展和 Checkpoint 已实现，Sandbox 部分完成，原生记忆和摘要关闭；数据库中 mis 和 runtime 已实现，trace、knowledge、cache 未开始。">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahm"/></marker>
+</defs>
+
+<rect x="300" y="20" width="400" height="55" rx="8" class="t"/>
+<text x="500" y="44" text-anchor="middle" class="h">MIS 前端 · React + TypeScript</text>
+<text x="500" y="63" text-anchor="middle" class="s">未开始，还没有前端目录</text>
+<line x1="500" y1="75" x2="500" y2="157" class="lt" marker-end="url(#m)"/>
+<text x="510" y="105" class="s">REST / SSE</text>
+
+<rect x="20" y="120" width="960" height="300" rx="12" class="box"/>
+<text x="40" y="146" class="c">进程 1 · MIS 后端（Python）</text>
+
+<rect x="300" y="160" width="400" height="58" rx="8" class="t"/>
+<text x="500" y="185" text-anchor="middle" class="h">BFF · REST / SSE 入口</text>
+<text x="500" y="205" text-anchor="middle" class="s">未开始，还没有 HTTP 服务</text>
+<line x1="455" y1="218" x2="455" y2="242" class="lt" marker-end="url(#m)"/>
+<path d="M320 218 L170 243" class="lt" marker-end="url(#m)"/>
+
+<rect x="40" y="245" width="200" height="155" rx="8" class="d"/>
+<text x="140" y="273" text-anchor="middle" class="h">Project Service</text>
+<text x="140" y="298" text-anchor="middle" class="s">规则引擎 · 单位换算</text>
+<text x="140" y="317" text-anchor="middle" class="s">Schema · 决策 · 影响分析</text>
+<text x="140" y="336" text-anchor="middle" class="s">基准任务包导入</text>
+<text x="140" y="385" text-anchor="middle" class="mono">P1 已完成</text>
+
+<rect x="290" y="245" width="330" height="155" rx="8" class="p"/>
+<text x="455" y="272" text-anchor="middle" class="h">DeerFlow Adapter</text>
+<text x="310" y="298" class="mono">deerflow.py　HTTP 客户端</text>
+<text x="310" y="316" class="mono">task_bridge　任务关联 · 事件信封</text>
+<text x="310" y="334" class="mono">task_store / submission　命令账本</text>
+<text x="310" y="352" class="mono">a4_resume　A4 暂停与恢复</text>
+<text x="310" y="370" class="mono">artifact_receiver　Artifact → draft</text>
+<text x="455" y="391" text-anchor="middle" class="sa">缺：事件信封还没接到 SSE</text>
+
+<line x1="290" y1="330" x2="243" y2="330" class="ln" marker-end="url(#a)"/>
+<text x="266" y="322" text-anchor="middle" class="s">draft</text>
+
+<rect x="650" y="245" width="310" height="34" rx="8" class="t"/>
+<text x="664" y="267" class="h">Context Builder</text>
+<text x="946" y="267" text-anchor="end" class="s">未拆出，混在 task_bridge</text>
+<rect x="650" y="285" width="310" height="34" rx="8" class="t"/>
+<text x="664" y="307" class="h">Memory Service</text>
+<text x="946" y="307" text-anchor="end" class="sa">P3～P5 · 评分推迟（A12）</text>
+<rect x="650" y="325" width="310" height="34" rx="8" class="t"/>
+<text x="664" y="347" class="h">Evolution Service</text>
+<text x="946" y="347" text-anchor="end" class="s">离线 harness 改进</text>
+<rect x="650" y="365" width="310" height="34" rx="8" class="t"/>
+<text x="664" y="387" class="h">Tool Gateway</text>
+<text x="946" y="387" text-anchor="end" class="s">Specialist 暂无工具</text>
+
+<line x1="420" y1="400" x2="420" y2="468" class="ln" marker-end="url(#a)"/>
+<text x="412" y="438" text-anchor="end" class="s">提交 Brief</text>
+<line x1="500" y1="470" x2="500" y2="402" class="ln" marker-end="url(#a)"/>
+<text x="508" y="430" class="s">Artifact、运行事件</text>
+<text x="508" y="447" class="s">HTTP · 固定 58fc5bd</text>
+
+<line x1="125" y1="400" x2="125" y2="798" class="ln" marker-end="url(#a)"/>
+<text x="135" y="600" class="s">写入业务记录</text>
+
+<rect x="230" y="470" width="750" height="250" rx="12" class="box"/>
+<text x="250" y="493" class="c">进程 2 · DeerFlow Gateway（独立部署 · v2.2.0）</text>
+
+<rect x="250" y="505" width="165" height="155" rx="8" class="e"/>
+<text x="332" y="530" text-anchor="middle" class="h">MIS 扩展</text>
+<text x="332" y="549" text-anchor="middle" class="s">src/mis/agents</text>
+<text x="332" y="576" text-anchor="middle" class="mono">角色配置</text>
+<text x="332" y="595" text-anchor="middle" class="mono">完整性中间件</text>
+<text x="332" y="614" text-anchor="middle" class="mono">模型客户端</text>
+<text x="332" y="645" text-anchor="middle" class="s">经官方扩展接口加载</text>
+
+<rect x="440" y="505" width="325" height="45" rx="8" class="d"/>
+<text x="602" y="525" text-anchor="middle" class="h">Lead Agent = Project Copilot</text>
+<text x="602" y="542" text-anchor="middle" class="s">原生分派 · 汇总</text>
+<line x1="560" y1="550" x2="490" y2="588" class="ln" marker-end="url(#a)"/>
+<line x1="602" y1="550" x2="597" y2="588" class="ln" marker-end="url(#a)"/>
+<line x1="645" y1="550" x2="705" y2="588" class="ln" marker-end="url(#a)"/>
+
+<rect x="430" y="590" width="105" height="55" rx="8" class="d"/>
+<text x="482" y="613" text-anchor="middle" class="h">Lab</text>
+<text x="482" y="632" text-anchor="middle" class="s">tools=[]</text>
+<rect x="545" y="590" width="105" height="55" rx="8" class="d"/>
+<text x="597" y="613" text-anchor="middle" class="h">Research</text>
+<text x="597" y="632" text-anchor="middle" class="s">tools=[]</text>
+<rect x="660" y="590" width="105" height="55" rx="8" class="d"/>
+<text x="712" y="613" text-anchor="middle" class="h">Procurement</text>
+<text x="712" y="632" text-anchor="middle" class="s">tools=[]</text>
+
+<rect x="790" y="505" width="170" height="45" rx="8" class="p"/>
+<text x="875" y="525" text-anchor="middle" class="h">Sandbox · AIO 1.11</text>
+<text x="875" y="542" text-anchor="middle" class="s">能运行，隔离未验收</text>
+<rect x="790" y="560" width="170" height="45" rx="8" class="x"/>
+<text x="875" y="580" text-anchor="middle" class="h">原生记忆 · 摘要</text>
+<text x="875" y="597" text-anchor="middle" class="s">关闭 · 不作正式记忆</text>
+<rect x="790" y="615" width="170" height="45" rx="8" class="d"/>
+<text x="875" y="635" text-anchor="middle" class="h">Checkpoint</text>
+<text x="875" y="652" text-anchor="middle" class="s">PostgreSQL · 可恢复</text>
+
+<text x="602" y="692" text-anchor="middle" class="s">模型：gpt-6-luna · OpenAI Responses API（外部 API，按 A5）</text>
+
+<line x1="875" y1="660" x2="875" y2="798" class="ln" marker-end="url(#a)"/>
+<text x="885" y="742" class="s">写 checkpoint</text>
+
+<rect x="20" y="760" width="960" height="120" rx="12" class="box"/>
+<text x="40" y="784" class="c">PostgreSQL + pgvector · 开发用 Neon，CI 用 Docker（以 CI 为准）</text>
+<rect x="40" y="800" width="170" height="60" rx="8" class="d"/>
+<text x="125" y="826" text-anchor="middle" class="h">mis</text>
+<text x="125" y="846" text-anchor="middle" class="s">业务记录 · 已实现</text>
+<rect x="230" y="800" width="170" height="60" rx="8" class="t"/>
+<text x="315" y="826" text-anchor="middle" class="h">trace</text>
+<text x="315" y="846" text-anchor="middle" class="s">C1 · P3 · 未开始</text>
+<rect x="420" y="800" width="170" height="60" rx="8" class="t"/>
+<text x="505" y="826" text-anchor="middle" class="h">knowledge</text>
+<text x="505" y="846" text-anchor="middle" class="s">资料 + 经验 · P4</text>
+<rect x="610" y="800" width="170" height="60" rx="8" class="t"/>
+<text x="695" y="826" text-anchor="middle" class="h">cache</text>
+<text x="695" y="846" text-anchor="middle" class="s">P4 · 未开始</text>
+<rect x="790" y="800" width="170" height="60" rx="8" class="d"/>
+<text x="875" y="826" text-anchor="middle" class="h">runtime</text>
+<text x="875" y="846" text-anchor="middle" class="s">Checkpoint · 已实现</text>
+</svg>
+</div>
+<figcaption>MIS 后端通过 Adapter 调用独立部署的 DeerFlow；DeerFlow 回传的 Artifact 经 Adapter 校验后，由 Project Service 写成未审核的 draft。实线是已经跑通的调用，虚线是设计里有、代码里还没有的通路。</figcaption>
+</figure>
+<div class="callout">
+<b>MIS 的代码分在两个进程里。</b><code>adapters</code> 和 <code>project_service</code> 在 MIS 后端；<code>src/mis/agents</code> 通过官方扩展接口装进 DeerFlow Gateway 进程。这符合 ADR-0002“只用官方扩展、不改核心”，但部署和版本要按两部分管理，改 <code>agents/</code> 下的代码需要重启 Gateway。
+</div>
+</div>
+</section>
+
+<section class="band alt" id="flow">
+<div class="wrap">
+<h2>一次规划运行：目标流程里哪些已经跑通</h2>
+<p>按 Agent 内部设计 2.2 节的目标流程排列，标出 P2-0F 真实闭环实际走到的位置。</p>
+<div class="two">
+<ol class="flow">
+<li class="no"><div><b>用户确认需求基线</b><small>缺：没有前端和 BFF</small></div></li>
+<li class="no"><div><b>BFF 分配 run_id</b><small>缺：没有 BFF</small></div></li>
+<li class="part"><div><b>生成 Brief</b><small>由 MIS 侧序列化 Brief，命令账本先记下提交意图</small></div></li>
+<li class="no"><div><b>Context Builder 为每个角色组装输入</b><small>缺：没有独立模块，只有 Brief 序列化</small></div></li>
+<li class="ok"><div><b>Adapter 提交给 DeerFlow</b><small>持久提交、对账，不自动重发</small></div></li>
+</ol>
+<ol class="flow" style="counter-reset:f 5">
+<li class="ok"><div><b>Lead 原生分派三个 Specialist</b><small>完整性中间件会补派漏掉的角色</small></div></li>
+<li class="no"><div><b>Specialist 通过 Tool Gateway 取资料、登记 Evidence</b><small>缺：tools=[]，只根据 Brief 内容作答</small></div></li>
+<li class="ok"><div><b>返回 Artifact，MIS 校验后写成 draft</b><small>receive_bundle 写 3 个未审核 draft，重复接收幂等</small></div></li>
+<li class="no"><div><b>Copilot 汇总 Plan 草稿，SSE 推送，人工采纳</b><small>缺：Plan 汇总、SSE、页面都还没有</small></div></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="band" id="memory">
+<div class="wrap">
+<h2>记忆与知识：资料为主，经验减负（A12）</h2>
+<p>三层记忆的边界不变：项目记忆在 <code>mis</code>，跨项目知识在 <code>knowledge</code> + pgvector，工作记忆在 DeerFlow Checkpoint。变化在跨项目知识的来源和经验的管理深度。</p>
+<div class="three">
+<div class="card acc">
+<h3>知识以精选外部资料为主</h3>
+<ul>
+<li>行业标准、期刊论文、厂商应用笔记与白皮书、优质技术博客，加上实验室文档；项目经验是补充。</li>
+<li>人工选入，记录标题、标准号或 DOI、版本、链接、选入人和日期。</li>
+<li>只存元数据、要点摘录和链接；全文仅限开放许可或已获授权。</li>
+<li>可作为 Evidence 来源，结论要对应到条款、段落或图表。</li>
+</ul>
+</div>
+<div class="card">
+<h3>经验：保留审核，评分推迟</h3>
+<ul>
+<li><b>V1 做：</b>触发事件 → 候选 → 晋升池去重 → 人工审核；有效性 valid / contested / invalid；人工修改、归档、恢复；使用事件只记录。</li>
+<li><b>推迟：</b>C2 综合评分、评分成熟度、月度生命周期、Pin、分类有效期、评分历史。</li>
+<li>正式经验达到 50 条或 P7 评估时，由负责人决定是否启用。</li>
+</ul>
+</div>
+<div class="card">
+<h3>原生记忆：不启用、不复刻</h3>
+<ul>
+<li>原生作用域没有 <code>project_id</code>，会串项目。</li>
+<li>默认存在 PostgreSQL 之外，形成第二份权威数据。</li>
+<li>隐藏注入让同一道题前后输入不同，回归无法比较。</li>
+<li>继续调用 DeerMem 的抽取和去重，结果写入 <code>knowledge</code>，由 Context Builder 显式注入。</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="improve">
+<div class="wrap">
+<h2>Agent 效果靠离线 harness 改进</h2>
+<p>运行中不允许 Agent 修改自己（A6）；所有改进离线完成，经验记忆只是辅助线索。</p>
+<div class="loop">
+<div class="hi">评测集 + 基准任务包<small>开发集用于改进，留出集不参与</small></div><i>→</i>
+<div>运行<small>记录完整 Trace</small></div><i>→</i>
+<div>按 Trace 定位错误<small>确认的错误可转成新考题（A8，人决定）</small></div><i>→</i>
+<div>修改 Prompt / Skill / 配置</div><i>→</i>
+<div class="hi">回归对比<small>退步项要说明原因</small></div><i>→</i>
+<div>人工批准，发布新版本</div>
+</div>
+<p class="note">现状：基准任务包 <code>raman_baseline</code> v0.1.0 已有；评测集构建指南是草案，还没有出题。从 P3 起，每次修改都要跑这套回归（开发计划 0.5 节）。</p>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="wrap">
+<h2>开发计划：现在在 P2，经验工作量减少，资料入库增加</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>阶段</th><th>回答的问题</th><th>状态</th><th>A12 带来的变化</th></tr></thead>
+<tbody>
+<tr><td>P0 工程基础与基准任务包</td><td>怎么协作、怎么验收</td><td><span class="chip ok">完成</span></td><td>—</td></tr>
+<tr><td>P1 核心数据契约与 Project Service</td><td>平台记录什么</td><td><span class="chip ok">完成</span></td><td>已合并 <code>main</code>，人工评审记录待核对</td></tr>
+<tr><td>P2 DeerFlow 集成验证</td><td>DeerFlow 能否满足集成要求</td><td><span class="chip part">进行中</span></td><td>11 项门槛 4 项通过、3 项部分通过；不实现评分与生命周期引擎；评测集 M1 在本阶段并行</td></tr>
+<tr><td>P3 Stage 1 最小闭环 + 只读页</td><td>能否端到端跑通</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>完成评测集 M2 并跑出回归基线，之后执行评测回归门槛；经验只记录触发事件和候选</td></tr>
+<tr><td>P4 真实数据源接入</td><td>能否用真实资料工作</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>精选外部资料入库；经验只做存储、有效性和使用事件，不做评分</td></tr>
+<tr><td>P5 正式产品界面</td><td>用户怎么用</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>外部资料管理；经验页面只做审核和人工管理</td></tr>
+<tr><td>P6 Stage 2 衔接</td><td>方案怎么交给工程</td><td><span class="chip no">未开始</span></td><td>—</td></tr>
+<tr><td>P7 测试验证与 Re-plan</td><td>测试失败怎么办</td><td><span class="chip no">未开始</span></td><td>测试结果关联经验并触发复核；<b>评估是否启用 C2 评分</b></td></tr>
+<tr><td>P8+ 后续扩展</td><td>—</td><td><span class="chip no">暂不细化</span></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">和 A12 之前相比，P4、P5 不再做评分引擎、成熟度、生命周期、评分历史和评分页面；增加的是外部资料入库与管理，以及贯穿各阶段的评测回归。</p>
+</div>
+</section>
+
+<section class="band alt" id="gates">
+<div class="wrap">
+<h2>P2 门槛：4 项通过，3 项部分通过，4 项未做</h2>
+<div class="bar" role="img" aria-label="11 项门槛中 5 项通过、2 项部分完成、4 项未做">
+<div class="ok" style="width:45.5%">5 通过</div>
+<div class="part" style="width:18.2%">2 部分</div>
+<div class="no" style="width:36.3%">4 未做</div>
+</div>
+<p class="barkey">共 11 项，取自开发计划的 P2 验收清单。标“不需要 Docker”的可以在公司电脑上做。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>门槛</th><th>状态</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>Backend 独立调用、版本锁定</td><td><span class="chip part">部分</span></td><td>commit 与镜像 digest 已固定，根许可证 MIT；依赖与镜像的许可证 / SBOM 未登记</td></tr>
+<tr><td>Copilot + 三个 Specialist 最小场景、并行</td><td><span class="chip ok">通过</span></td><td>P2-0F 真实闭环；并行只证明模型调用有约 3.9 秒重叠</td></tr>
+<tr><td>原生 Context 隔离、摘要与硬约束保真</td><td><span class="chip no">未做</span></td><td>摘要功能目前关闭<span class="tag">离线部分不需要 Docker</span></td></tr>
+<tr><td>默认记忆隔离 / DeerMem 复用</td><td><span class="chip part">部分</span></td><td>隔离已做（记忆关闭）；DeerMem 复用没做，本项可选</td></tr>
+<tr><td>Artifact 写入、幂等、部分失败</td><td><span class="chip ok">通过</span></td><td>P2-0E、P2-0F</td></tr>
+<tr><td>SSE + React 最小接入</td><td><span class="chip no">未做</span></td><td>只有事件信封函数<span class="tag">不需要 Docker</span></td></tr>
+<tr><td>A4 暂停与恢复、重启</td><td><span class="chip ok">通过</span></td><td>P2-0D 补验，跨 Gateway 重启</td></tr>
+<tr><td>PostgreSQL Checkpoint</td><td><span class="chip ok">通过</span></td><td>Checkpoint 恢复报告</td></tr>
+<tr><td>Sandbox 隔离与清理</td><td><span class="chip part">部分</span></td><td>能运行；不同 Specialist 隔离、网络 / 资源负例、取消清理、火绒复核未做</td></tr>
+<tr><td>C1 Span / trace_id 关联</td><td><span class="chip no">未做</span></td><td>还没有 trace schema<span class="tag">不需要 Docker</span></td></tr>
+<tr><td>架构设计定稿、ADR-0002 验证记录</td><td><span class="chip no">未做</span></td><td>等前面各项有结论后补记</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="next">
+<div class="wrap">
+<h2>下一步：先补 P2 剩余门槛</h2>
+<div class="steps">
+<div class="step"><b>最小 BFF REST / SSE</b><span>SSE + React 门槛：事件格式、ID 映射查询、断线重连、错误归一化。不需要 Docker。</span></div>
+<div class="step"><b>build_context 与压缩保真</b><span>Context 门槛：角色 / 项目隔离、预算、硬约束和 Evidence ID 保留的离线测试。不需要 Docker。</span></div>
+<div class="step"><b>C1 适配路径</b><span>关键 Span、run_id / trace_id 关联与导出，Spike 级；正式 trace schema 在 P3。不需要 Docker。</span></div>
+<div class="step"><b>React 最小验证页</b><span>只调 BFF，展示运行进度、draft 和 A4 提问回答。不需要 Docker。</span></div>
+<div class="step par"><b>评测集 M1</b><span>从 raman_baseline 拆约 50 道单步题，写格式校验和判分脚本。A12 主线，不需要 Docker。</span></div>
+<div class="step later"><b>个人电脑补真实验证</b><span>Sandbox 隔离细项、开启摘要后的真实压缩、SSE 与真实 Gateway 联调。需要 Docker。</span></div>
+<div class="step later"><b>P2 收尾</b><span>许可证 / SBOM、DeerMem 结论、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告。</span></div>
+</div>
+<p class="note">完整安排以 docs/plans/P2_deerflow_integration.md 的“下一步”为准。公司电脑上的代码统一标注“未接真实 Runtime 验证”，只依赖 Adapter 规整后的事件；推送后以 CI 结果为准，再回个人电脑做真实联调。</p>
+</div>
+</section>
+
+<section class="band alt" id="todo">
+<div class="wrap">
+<h2>待处理事项</h2>
+<ul class="obs">
+<li><b>评测集构建指南仍是草案</b><span>M1 开始出题前最好先评审一遍。</span></li>
+<li><b>公司电脑跑不了全部测试</b><span>测试库地址指向个人电脑的 Docker；可在 Neon 建测试分支自行配置，或以 CI 为准。</span></li>
+<li><b>P2 时间盒一直没登记</b><span>Spike 报告里只有提议，没有批准记录。</span></li>
+</ul>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">资料来源：docs/architecture.md、docs/design/agent_architecture.md、需求清单 A1–A12、ADR-0002、开发计划 v0.3.0、P2 验证报告、src/mis 代码。2026-12-16 整理。</div>
+</footer>
+
+</body>
+</html>
