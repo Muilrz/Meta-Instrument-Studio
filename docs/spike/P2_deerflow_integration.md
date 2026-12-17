@@ -1,6 +1,6 @@
 # P2 DeerFlow 集成预检与验证记录
 
-> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。0F 之后的剩余门槛见[第 25 节](#25-p2-0f-之后的剩余门槛2026-12-16)，执行顺序见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
+> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。0F 之后的剩余门槛见[第 25 节](#25-p2-0f-之后的剩余门槛2026-12-16)，公司电脑预开发结果见[第 26 节](#26-公司电脑预开发2026-12-17)，执行顺序见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
 >
 > 下面的日期、范围、分支和状态是 P2-0A 时的记录，保留原样。
 
@@ -971,11 +971,39 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 | 门槛 | 剩余内容 | 需要 Docker |
 |---|---|---|
 | 版本与许可证 | 锁定依赖和镜像系统包的逐项许可证 / SBOM 登记 | 否 |
-| Context | `build_context` 实现；跨项目 / 角色隔离与预算离线测试；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 离线部分否，真实压缩是 |
+| Context | ~~`build_context` 实现；跨项目 / 角色隔离与预算离线测试~~（第 26 节已完成）；接入 Adapter 提交路径；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 是 |
 | DeerMem | 候选抽取 / 去重复用或轻量回退结论（可选，P3 候选生成前必须明确） | 否 |
-| REST / SSE + React | 最小 BFF、MIS 事件格式、ID 映射查询、断线重连与快照、错误归一化、React 验证页 | 离线部分否，真实联调是 |
+| REST / SSE + React | ~~最小 BFF、MIS 事件格式、ID 映射查询、断线重连与快照、错误归一化、React 验证页~~（第 26 节已完成，演示模式）；与真实 Gateway 联调、核对上游事件形状 | 是 |
 | Sandbox | 同一规划内不同 Specialist 的隔离、网络 / 资源负例、取消清理；火绒告警独立复核 | 是 |
-| C1 | 关键 Span 采集、run_id / trace_id 关联、层级与内容导出的适配路径证据 | 否 |
+| C1 | ~~MIS 侧关键 Span、run_id / trace_id 关联、层级与内容导出~~（第 26 节已完成）；Gateway 内 LLM / Tool Span 汇入同一 trace | 是 |
 | 收尾 | P1 最终人工评审记录；架构设计定稿；ADR-0002 验证记录；`docs/reviews/P2_report.md` | 否 |
 
 预算 Guard、并发恢复和跨进程预算治理保持 Spike 级实现，正式治理随 P3 Orchestrator 与 Trace 一起实现。
+
+## 26. 公司电脑预开发（2026-12-17）
+
+在没有 Docker、连不上测试库的公司电脑上，完成 P2 剩余门槛中不依赖真实 Runtime 的部分。分支 `feat/p2-office`，每阶段一个提交，均已推送且 Docker CI 通过。**本节结论全部属于“未接真实 Runtime 验证”**：没有启动 DeerFlow Gateway，没有模型调用，没有新增费用（累计用量仍以第 24.4 节为准）。
+
+| 阶段 | 内容 | 代码 | 提交 |
+|---|---|---|---|
+| 1 | MIS 事件信封（设计 7.2）；上游事件归一化只保留助手文本和子任务状态，`end` / `error` 只触发对账；错误归一化为固定安全消息 | `src/mis/bff/events.py`、`errors.py` | `0221f6f` |
+| 2 | 运行事件日志：每个运行独立 sequence、source_key 幂等、每个运行只允许一个终态、游标越界返回 snapshot_required；PostgreSQL 版带只追加触发器和终态唯一索引 | `src/mis/bff/event_log.py`、`docs/spike/sql/run_events.sql` | `347a124` |
+| 3 | FastAPI BFF（`/api/v1`）：项目、Brief、Artifact、Evidence 查询，启动 / 快照 / 取消运行，A4 提问与回答，事件回放与 SSE；DeerFlow 网关复用账本、对账、A4 状态对账和恢复请求；Adapter 新增 `get_state`、`resume_run`（与 A4 探针相同的调用）；演示模式 | `src/mis/bff/` | `aa584e8` |
+| 4 | `build_context`：按角色筛选业务事实，固定块保留参数、硬约束、未知标记和 Evidence ID，`check_fidelity` 检查丢失；预算不足时只删摘录，必需内容放不下则报错 | `src/mis/context/` | `62baf52` |
+| 5 | C1 适配路径：OpenTelemetry SDK（AlwaysOn），根 Span 取运行的确定性 trace_id；骨架与内容分离，内容脱敏后按 SHA-256 去重；BFF 事件派生 run / task / human / artifact Span；`/runs/{id}/trace` 导出 | `src/mis/trace/` | `b6cddee` |
+| 6 | React 验证页：只调 BFF，REST 回放后接 SSE，按 sequence 去重，原生 Last-Event-ID 重连，snapshot.required 后重新同步；CI 新增 frontend 任务 | `frontend/` | `82761ea` |
+| 7 | 评测集 M1：EvalItem Schema、自动校验、判分脚本，从 raman_baseline 拆出 54 道 L1 草稿题（auto_checked） | `src/mis/evals/`、`fixtures/eval_l1/` | `245cb50` |
+
+**验证方式**
+
+- Python：完整测试 368 passed、1 skipped；本机另有 35 个连不上测试库的错误，数据库相关用例（含 PostgreSQL 事件日志）以 Docker CI 为准，各阶段 CI 均通过。
+- 前端：Vitest 4 项、类型检查和构建通过；在应用内浏览器对演示模式 BFF 手动走通启动运行 → 三个 Specialist 任务事件 → A4 提问 → 回答 → 恢复 → 三份 draft → 完成，点一次即可看到 Evidence 原文，Trace 树可展开，控制台无错误。
+- 评测集校验脚本在出题过程中发现两处单位写错的复算参数，修正后 54 题零问题。
+
+**明确没有验证的**
+
+- DeerFlow `messages` / `custom` 事件的真实字段形状（归一化按 v2.2.0 源码阅读编写）。
+- `DeerFlowRunGateway` 经 BFF 的真实运行、恢复和取消；状态映射只用桩和 MockTransport 测试；运行的恢复段只保存在进程内存，重启后跟随原命令（P3 持久化）。
+- `build_context` 尚未接入 Adapter 提交路径，真实压缩保真未测。
+- Gateway 内 LLM / Tool Span；Trace 只存在内存，正式 `trace` schema、保留策略和 Viewer 属于 P3。
+- 评测题未经另一家模型独立重做和人工审核，不能用于正式模型比较。

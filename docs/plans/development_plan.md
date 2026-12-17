@@ -200,7 +200,7 @@ P1 与 P2 可以部分并行：P2 的 Spike 可以先用 P1 的草稿 schema。P
 
 **目标**：按照已接受的 [ADR-0002](../adr/0002-agent-runtime-and-integration.md)，验证 DeerFlow Backend + MIS 自研 UI / Backend 路线。路线已确定，集成能力尚待验证；**Spike 代码允许丢弃，不视为正式业务实现**。
 
-执行记录（2026-12-16）：P2-0B～0F 已完成真实 Gateway、四 Agent 协作、Artifact 接收、A4 / Checkpoint 恢复和容器 Sandbox 运行验证，下方已勾选有证据的项；Context 保真、REST / SSE + React、C1 适配和 Sandbox 隔离细项仍未完成。逐项进度和下一步见 [P2 任务说明](P2_deerflow_integration.md)，原始证据见 [Spike 报告](../spike/P2_deerflow_integration.md)。
+执行记录（2026-12-16）：P2-0B～0F 已完成真实 Gateway、四 Agent 协作、Artifact 接收、A4 / Checkpoint 恢复和容器 Sandbox 运行验证，下方已勾选有证据的项；Context 保真、REST / SSE + React、C1 适配和 Sandbox 隔离细项仍未完成。2026-12-17 在公司电脑完成上述三项中不依赖 Runtime 的部分（BFF / SSE、React 验证页、`build_context`、C1 Span 适配，均未接真实 Runtime），真实联调后再勾选。逐项进度和下一步见 [P2 任务说明](P2_deerflow_integration.md)，原始证据见 [Spike 报告](../spike/P2_deerflow_integration.md)。
 
 **设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A12、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
 

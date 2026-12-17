@@ -4,6 +4,7 @@
 - 日期：2026-11-08
 - 更新：2026-11-08，增加 DeerFlow 原生 Context 验证、DeerMem 无正式库写入的候选抽取/去重 Spike 与回退决策
 - 更新：2026-12-16，按 P2-0F 后的实际证据补逐项状态、剩余工作和执行顺序；评测集 M1 列为 P2 期间的并行任务（A12、开发计划 0.5）；记录负责人决定将进行中的分支同步到 `main`
+- 更新：2026-12-17，记录公司电脑预开发结果：最小 BFF REST / SSE、事件日志、`build_context`、C1 适配路径、React 验证页和评测集 M1 工具；均未接真实 Runtime 验证，状态相应改为部分通过
 - 依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[开发计划](development_plan.md)
 - 本文用于 P2 任务安排和阶段交接；每项结论的原始证据以 [Spike 报告](../spike/P2_deerflow_integration.md) 及其专项报告为准。
 
@@ -26,35 +27,47 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 | # | 任务 | 状态 | 证据 / 剩余 |
 |---|---|---|---|
 | 1 | 固定 DeerFlow Backend 版本，验证不依赖上游前端即可独立调用 | 🟡 | 独立调用、版本与镜像固定已通过（Spike 第 19、24 节）；剩依赖与镜像的许可证 / SBOM 登记 |
-| 2 | MIS Adapter 的 ID 映射、状态和事件契约；配置 Copilot 与三个 Specialist | 🟡 | 四 Agent 配置、ID 映射持久化已通过（第 20–22 节）；事件重连契约并入第 8 项 |
-| 3 | 原生子 Agent 隔离、Summarization、文件卸载；MIS Context Builder 只组装业务 Brief；压缩后硬约束 / Evidence ID 保真 | ⬜ | Brief 角色隔离在 P2-0F 中有 CANARY 证据；`build_context` 未实现，Summarization 在 Spike 中关闭，压缩保真未验证 |
+| 2 | MIS Adapter 的 ID 映射、状态和事件契约；配置 Copilot 与三个 Specialist | 🟡 | 四 Agent 配置、ID 映射持久化已通过（第 20–22 节）；MIS 事件契约与重连游标已实现（第 26 节），真实 Gateway 事件形状待联调 |
+| 3 | 原生子 Agent 隔离、Summarization、文件卸载；MIS Context Builder 只组装业务 Brief；压缩后硬约束 / Evidence ID 保真 | 🟡 | Brief 角色隔离在 P2-0F 中有 CANARY 证据；`build_context` 与保真检查已实现并离线测试（第 26 节）；尚未接入 Adapter 提交路径，开启原生 Summarization 的真实压缩保真未验证 |
 | 4 | 默认 MemoryMiddleware 隔离；DeerMem 抽取、去重、可选整合的候选复用 | 🟡 | 隔离已通过（[Memory 专项](../spike/P2_memory_isolation.md)）；DeerMem 候选复用未做，可选，P3 候选生成前必须定复用或回退 |
 | 5 | Artifact 经 P1 模型、Evidence、规则校验后幂等写入；重放、部分失败与预算 | ✅ | 第 23.3、24.3 节；预算为 Spike 级 Guard，不是正式多进程预算治理 |
 | 6 | PostgreSQL runtime Checkpoint、A4 提问、回答 Evidence、重启恢复与重复恢复防护 | ✅ | 第 20.2、21.4、22 节及 [Checkpoint 专项](../spike/P2_checkpoint_recovery.md) |
 | 7 | Docker Sandbox 文件、网络、资源隔离及取消清理 | 🟡 | 容器 Sandbox 可运行并按生命周期回收（第 24 节）；剩不同 Specialist 之间的隔离实测、网络 / 资源负例、取消清理，以及火绒告警复核 |
-| 8 | 最小 MIS REST / SSE 与 React 验证页；断流、重连及业务状态一致性 | ⬜ | 只有 Adapter 事件信封函数 |
-| 9 | C1 适配路径、run_id / trace_id 关联和过程导出；补齐架构设计及 ADR-0002 验证记录 | ⬜ | 未开始；正式 `trace` schema、保留策略与 Viewer 属于 P3 |
+| 8 | 最小 MIS REST / SSE 与 React 验证页；断流、重连及业务状态一致性 | 🟡 | BFF、事件日志、SSE 续传 / snapshot.required、错误归一化和 React 页已实现，演示模式下浏览器走通全流程（第 26 节）；与真实 Gateway 联调未做 |
+| 9 | C1 适配路径、run_id / trace_id 关联和过程导出；补齐架构设计及 ADR-0002 验证记录 | 🟡 | MIS 侧 OpenTelemetry Span、run_id / trace_id 关联、骨架与内容分离、脱敏和导出已实现（第 26 节）；Gateway 内 LLM / Tool Span 未接；正式 `trace` schema、保留策略与 Viewer 属于 P3 |
 
 ## 下一步
 
-公司电脑没有 Docker，测试库在个人电脑上。公司电脑上的工作只依赖 Adapter 规整后的事件、Neon 开发库和离线测试，推送后以 CI 结果为准；涉及真实 Runtime 的结论统一标注“未接真实 Runtime 验证”，回个人电脑补真实联调。
+### 公司电脑上已完成（2026-12-17）
 
-**公司电脑（不需要 Docker），按顺序：**
+公司电脑能做的部分已全部完成，每一阶段单独提交并通过 Docker CI，细节见 [Spike 报告第 26 节](../spike/P2_deerflow_integration.md#26-公司电脑预开发2026-12-17)：
 
-1. **最小 BFF REST / SSE**（任务 8 后端部分）：项目与运行查询、启动 / 取消、A4 回答提交；MIS 自有事件格式、ID 映射查询、断线重连与快照、错误归一化。前端契约不使用上游 ID 或事件。
-2. **`build_context` 与压缩保真离线测试**（任务 3）：按[内部架构设计 3.1 节](../design/agent_architecture.md#31-context-builder-契约)实现 `build_context(project_id, agent_profile, brief, token_budget)`，验证跨项目 / 角色隔离、预算分配，以及指定参数、单位、硬约束、未知标记和 Evidence ID 在 Brief 中保留。
-3. **C1 适配路径**（任务 9）：在 Adapter / Middleware 层采集 LLM、Tool、Rule、Human 等关键 Span，关联 MIS run_id 与 OpenTelemetry trace_id，验证层级与内容可导出。只做到 Spike 级证据，正式 Collector 与存储留 P3。
-4. **React 最小验证页**（任务 8 前端部分）：只调用 BFF，展示运行进度、Artifact 与 A4 提问回答，验证断线重连。
+| 内容 | 对应任务 | 提交 |
+|---|---|---|
+| MIS 事件契约与错误归一化 | 2、8 | `0221f6f` |
+| 运行事件日志与续传游标（内存版 + PostgreSQL 版） | 8 | `347a124` |
+| FastAPI BFF：REST / SSE、真实 DeerFlow 网关、演示模式 | 8 | `aa584e8` |
+| `build_context` 与保真检查 | 3 | `62baf52` |
+| C1 适配路径：OpenTelemetry Span 与导出 | 9 | `b6cddee` |
+| React 验证页 + CI 前端任务 | 8 | `82761ea` |
+| 评测集 M1：Schema、校验、判分、54 道 L1 草稿题 | 并行（A12） | `245cb50` |
 
-**并行：评测集 M1**（A12 主线，不阻塞 P2 门槛）：按[评测集构建指南](../design/evaluation_set_guide.md)从 `raman_baseline` 拆出约 50 道单步题，新出 1 个任务包，实现格式校验和判分脚本，记录各环节耗时和问题。M2（开发集 / 留出集划分并冻结）须在 P3 开始改 Prompt / Skill 之前完成。
+以上结论都属于“未接真实 Runtime 验证”。演示模式（`MIS_BFF_MODE=demo`）只证明 MIS 侧契约和页面，不是 Runtime 证据。
 
-**个人电脑（需要 Docker）：**
+### 个人电脑（需要 Docker），按顺序
 
-- 任务 7 剩余项：同一次规划中不同 Specialist 的 Sandbox 隔离、网络与资源负例、取消清理。
-- 任务 3：开启原生 Summarization / 文件卸载后的真实压缩保真验证。
-- 任务 8：BFF SSE 与真实 Gateway 联调。
+1. **BFF 接真实 Gateway**：在目标库安装 `docs/spike/sql/task_run_mapping.sql` 和 `run_events.sql`（需负责人批准），用 `MIS_BFF_MODE=deerflow` 跑固定场景；核对 DeerFlow `messages` / `custom` 事件的真实形状与 `normalize_runtime_event` 是否一致，验证断线重连、A4 回答恢复和取消。
+2. **`build_context` 接入提交路径**：把 ContextPackage 交给 Specialist，开启原生 Summarization / 文件卸载后，用 `check_fidelity` 检查压缩后的历史是否保留全部固定事实。
+3. **Gateway 侧 C1**：在 MIS 扩展中用 `llm_attributes` / `tool_attributes` 产生 LLM、Tool Span，经 OTLP 或共享存储汇到同一 `trace_id`。
+4. **任务 7 剩余项**：同一规划中不同 Specialist 的 Sandbox 隔离、网络与资源负例、取消清理。
 
-**P2 收尾：**
+### 评测集 M1 剩余
+
+- 54 道题目前是 `auto_checked`：还需另一家模型独立重做（第 7 节第 4 步）和人工审核，才能进入 `reviewed` / `approved`。
+- 按指南第 7 节新出 1 个任务包；补齐 T05（资料矛盾）、T08（安全合规）题目。
+- 评测集指南本身仍是草案，E1–E5 待负责人决定。
+
+### P2 收尾
 
 - 依赖与镜像许可证 / SBOM 登记（任务 1）；DeerMem 复用或回退结论（任务 4）。
 - 非开发事项：P1 负责人最终人工评审记录；火绒告警独立复核。

@@ -6,7 +6,7 @@
 - 开发计划：[docs/plans/development_plan.md](docs/plans/development_plan.md)
 - Agent Runtime / 记忆复用边界：[ADR-0002](docs/adr/0002-agent-runtime-and-integration.md)、[Agent 内部架构](docs/design/agent_architecture.md)（P2 待验证）
 - 全部文档：[docs/README.md](docs/README.md)
-- 当前阶段：**P2 Agent 架构设计与 DeerFlow 集成验证**（P2 开发分支已创建，集成验证尚未执行）。P1 的 T1–T8 实现与自动验收已完成，代码已合并 `main`；负责人最终人工评审记录尚待核对。
+- 当前阶段：**P2 Agent 架构设计与 DeerFlow 集成验证**（在 `feat/p2-office` 分支进行；4 项门槛通过，BFF / SSE、React 验证页、Context、C1 的 MIS 侧已实现，待接真实 Runtime 验证）。P1 的 T1–T8 实现与自动验收已完成，代码已合并 `main`；负责人最终人工评审记录尚待核对。
 
 阶段交接与验收边界见 [P1 阶段报告](docs/reviews/P1_report.md) 和 [P2 任务说明](docs/plans/P2_deerflow_integration.md)。
 
@@ -27,6 +27,28 @@ uv run ruff check .
 ```bash
 uv run ruff format .
 ```
+
+## 演示模式（BFF + React 验证页）
+
+不连 DeerFlow、不调模型，用合成项目走一遍运行、提问、恢复和 Trace：
+
+```bash
+MIS_BFF_MODE=demo uv run uvicorn mis.bff.main:app --port 8000
+```
+
+```bash
+npm --prefix frontend install && npm --prefix frontend run dev
+```
+
+打开 http://127.0.0.1:5173 。接真实 DeerFlow 用 `MIS_BFF_MODE=deerflow`，所需变量见 `.env.example`。
+
+## 评测集
+
+```bash
+uv run python -m mis.evals.validate fixtures/eval_l1/raman_baseline
+```
+
+判分：`uv run python -m mis.evals.score <题目目录> <答案文件>`，规则见[评测集构建指南](docs/design/evaluation_set_guide.md)。
 
 ## 数据库
 

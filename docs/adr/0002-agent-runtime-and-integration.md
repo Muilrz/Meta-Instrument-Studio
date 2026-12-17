@@ -13,6 +13,8 @@
 
 验证记录（2026-12-16）：P2-0E Artifact 接收与 P2-0F 容器 Sandbox、三个真实 Specialist + Lead 汇总已通过，见 Spike 报告第 23–24 节；剩余门槛见[第 25 节](../spike/P2_deerflow_integration.md#25-p2-0f-之后的剩余门槛2026-12-16)。选型决定不变。
 
+验证记录（2026-12-17）：公司电脑预开发完成 MIS 侧 BFF REST / SSE、事件日志、React 验证页、`build_context` 与 C1 Span 适配路径，均为离线 / 演示模式证据，未接真实 Gateway，见 Spike 报告[第 26 节](../spike/P2_deerflow_integration.md#26-公司电脑预开发2026-12-17)。选型决定不变。
+
 ## 背景
 
 MIS 需要 Supervisor–Specialist 执行能力，同时必须独立管理需求版本、证据、产物、方案、经验记忆和 Trace。用户确认的路线是独立部署 DeerFlow Backend，MIS 自研 React 前端和业务后端；框架不能成为业务事实或跨项目记忆的唯一存储。

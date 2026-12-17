@@ -12,7 +12,7 @@
 | 当前阶段（P2）具体怎么做 | [plans/P2_deerflow_integration.md](plans/P2_deerflow_integration.md) | 任务说明：逐项进度、下一步和设备分工；完整 P2 尚未验收 |
 | Agent 架构要满足哪些要求、已经做了哪些决定 | [design/agent_architecture_requirements.md](design/agent_architecture_requirements.md) | 持续更新；A1–A12、C1、C2 已确认（A12：知识以精选外部资料为主，C2 评分推迟启用）；B1、B2 的实现绑定在 P2 验证定稿 |
 | Agent 内部模块、接口、数据流和执行机制 | [design/agent_architecture.md](design/agent_architecture.md) | 八章 V1 基线：Context Builder 轻量化，DeerMem 候选复用与审核隔离，P4/P5 继续治理细化 |
-| 评测集怎么构建、谁出题、怎么判分 | [design/evaluation_set_guide.md](design/evaluation_set_guide.md) | 草案，待负责人评审；三层评测、AI 辅助出题与人工审核、开发集与留出集 |
+| 评测集怎么构建、谁出题、怎么判分 | [design/evaluation_set_guide.md](design/evaluation_set_guide.md) | 草案，待负责人评审；三层评测、AI 辅助出题与人工审核、开发集与留出集；M1 试点题目在 `fixtures/eval_l1/` |
 | 技术栈、目录、数据库布局、部署 | [adr/0001-repo-structure-and-stack.md](adr/0001-repo-structure-and-stack.md) | 提议中，整体仍待评审；数据库与开发部署（Neon）、C1 Trace 存储与保留策略、C2 经验评分与生命周期存储规划已确认（V1 实施范围按 A12） |
 | Runtime 选什么、哪些复用和自研、何时重新评估 | [adr/0002-agent-runtime-and-integration.md](adr/0002-agent-runtime-and-integration.md) | 已接受 DeerFlow + MIS 分层集成；DeerMem 复用接口与效果待 P2 验证；已复核并否决直接启用或复刻原生记忆 |
 | P1 的单位和业务存储怎么定的 | [adr/0003-p1-units-and-storage.md](adr/0003-p1-units-and-storage.md) | 已接受 |
