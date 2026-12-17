@@ -262,6 +262,54 @@ class DeerFlowClient:
     def get_run(self, binding: RunBinding) -> RunResult:
         return self._result(binding, self._json("GET", self._run_path(binding)))
 
+    def get_state(self, thread: ThreadBinding) -> dict[str, Any]:
+        """Checkpoint head for A4 reconciliation; mapping verified first, raw kept internal."""
+        self.get_thread(thread)
+        data = self._json("GET", f"api/threads/{_segment(thread.deerflow_thread_id)}/state")
+        if not isinstance(data.get("checkpoint_id"), str) or not isinstance(data.get("next"), list):
+            raise DeerFlowError("invalid_state", raw=data)
+        return data
+
+    def resume_run(
+        self, thread: ThreadBinding, run_id: str, body: dict[str, Any], *, idempotency_key: str
+    ) -> RunResult:
+        """POST a body built by ``a4_resume.resume_request``; same call as the P2 A4 probes.
+
+        The body's metadata must name this thread and ``run_id``; the response is
+        checked against that mapping like ``start_run``. No retry on uncertainty.
+        """
+        _segment(run_id)
+        metadata = body.get("metadata") if isinstance(body, dict) else None
+        expected = {
+            "mis_project_id": thread.project_id,
+            "mis_task_id": thread.task_id,
+            "mis_thread_id": thread.thread_id,
+            "mis_run_id": run_id,
+        }
+        if (
+            not isinstance(metadata, dict)
+            or any(metadata.get(key) != value for key, value in expected.items())
+            or not isinstance(body.get("command"), dict)
+            or "resume" not in body["command"]
+        ):
+            raise ValueError("resume body does not match the thread/run mapping")
+        if (
+            not idempotency_key.strip()
+            or len(idempotency_key) > 255
+            or any(not 32 <= ord(char) <= 126 for char in idempotency_key)
+        ):
+            raise ValueError("idempotency_key must contain 1–255 printable ASCII characters")
+        data = self._json(
+            "POST",
+            f"api/threads/{_segment(thread.deerflow_thread_id)}/runs",
+            headers={"Idempotency-Key": idempotency_key},
+            json=body,
+        )
+        upstream_run_id = data.get("run_id")
+        if not isinstance(upstream_run_id, str) or not upstream_run_id:
+            raise DeerFlowError("invalid_run_id", raw=data)
+        return self._result(RunBinding(thread, run_id, upstream_run_id), data)
+
     def find_run(
         self, thread: ThreadBinding, run_id: str, *, max_pages: int = 5
     ) -> RunResult | None:

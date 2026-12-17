@@ -35,7 +35,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Engine
 
 from mis.adapters.task_store import MappingConflict
 from mis.bff.events import TERMINAL_EVENTS, EventDraft, RunEventEnvelope
@@ -270,3 +270,18 @@ class PostgresEventLog:
             .all()
         )
         return ReplayPage(tuple(_from_row(row) for row in rows), last)
+
+
+class EnginePostgresEventLog:
+    """EventLog over an Engine: one short transaction per append or read."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def append(self, scope: RunScope, draft: EventDraft) -> RunEventEnvelope:
+        with self.engine.begin() as connection:
+            return PostgresEventLog(connection).append(scope, draft)
+
+    def read(self, project_id: str, run_id: str, *, after: int = 0, limit: int = 100) -> ReplayPage:
+        with self.engine.connect() as connection:
+            return PostgresEventLog(connection).read(project_id, run_id, after=after, limit=limit)

@@ -39,6 +39,7 @@ RUNTIME_PROTOCOL = {
     "invalid_run_id",
     "invalid_run_page",
     "invalid_run_cursor",
+    "invalid_state",
 }
 RUNTIME_STREAM = {
     "stream_deadline",
