@@ -98,10 +98,19 @@ def scoped(reader: ProjectReader, model: type, identifier: str, project_id: str)
 
 
 class RunService:
-    def __init__(self, gateway: RunGateway, events: EventLog, reader_scope: ReaderScope):
+    def __init__(
+        self,
+        gateway: RunGateway,
+        events: EventLog,
+        reader_scope: ReaderScope,
+        *,
+        observer: Any = None,
+    ):
         self.gateway = gateway
         self.events = events
         self.reader_scope = reader_scope
+        # Optional C1 hook with ``answered(scope, question, evidence)``.
+        self.observer = observer
         self._last_status: dict[tuple[str, str], str] = {}
         self._lock = threading.Lock()
 
@@ -208,6 +217,8 @@ class RunService:
                 run=RunRef(run_id=question.run_id, trace_id=record.trace_id, actor="user"),
             )
             evidence = reader.get(Evidence, answered.answer_evidence_id)
+        if self.observer is not None:
+            self.observer.answered(record.scope, answered, evidence)
         self.gateway.resume(record, answered, evidence)
         return self.snapshot(project_id, question.run_id)
 

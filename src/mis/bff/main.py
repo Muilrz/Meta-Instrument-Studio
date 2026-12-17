@@ -22,6 +22,13 @@ from mis.bff.app import BffSettings, create_app
 from mis.bff.event_log import EnginePostgresEventLog, InMemoryEventLog
 from mis.bff.runs import PumpManager, RunService
 from mis.project_service.db import ROOT
+from mis.trace.runs import RunTracer, TracingEventLog
+from mis.trace.tracer import MisTracer
+
+
+def _tracing():
+    tracer = MisTracer()
+    return tracer, RunTracer(tracer)
 
 
 def _config() -> dict[str, str]:
@@ -34,9 +41,17 @@ def build_demo(*, delay: float = 0.4, settings: BffSettings | None = None) -> Fa
     reader = InMemoryProjectReader()
     seed_demo(reader)
     gateway = DemoGateway(reader, delay=delay)
-    service = RunService(gateway, InMemoryEventLog(), reader_scope(reader))
+    tracer, run_tracer = _tracing()
+    service = RunService(
+        gateway,
+        TracingEventLog(InMemoryEventLog(), run_tracer),
+        reader_scope(reader),
+        observer=run_tracer,
+    )
     gateway.on_artifact = service.record_artifact
-    return create_app(service, PumpManager(service), settings or BffSettings(mode="demo"))
+    return create_app(
+        service, PumpManager(service), settings or BffSettings(mode="demo"), tracer=tracer
+    )
 
 
 def build_deerflow(config: dict[str, str]) -> FastAPI:
@@ -70,8 +85,14 @@ def build_deerflow(config: dict[str, str]) -> FastAPI:
         with Session(engine) as session, session.begin():
             yield ProjectService(session)
 
-    service = RunService(gateway, EnginePostgresEventLog(engine), reader_scope)
-    return create_app(service, PumpManager(service), BffSettings(mode="deerflow"))
+    tracer, run_tracer = _tracing()
+    service = RunService(
+        gateway,
+        TracingEventLog(EnginePostgresEventLog(engine), run_tracer),
+        reader_scope,
+        observer=run_tracer,
+    )
+    return create_app(service, PumpManager(service), BffSettings(mode="deerflow"), tracer=tracer)
 
 
 def build_app() -> FastAPI:

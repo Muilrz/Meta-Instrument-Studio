@@ -70,13 +70,18 @@ def _cursor(last_event_id: str | None, after: int) -> int:
 
 
 def create_app(
-    service: RunService, pumps: PumpManager, settings: BffSettings | None = None
+    service: RunService,
+    pumps: PumpManager,
+    settings: BffSettings | None = None,
+    *,
+    tracer=None,
 ) -> FastAPI:
     settings = settings or BffSettings()
     app = FastAPI(title="MIS BFF", version="0.1.0", docs_url=f"{API}/docs", redoc_url=None)
     app.state.service = service
     app.state.pumps = pumps
     app.state.settings = settings
+    app.state.tracer = tracer
 
     def error_response(_: Request, exc: Exception) -> JSONResponse:
         api = normalize_error(exc)
@@ -161,6 +166,14 @@ def create_app(
             "last_sequence": page.last_sequence,
             "snapshot_required": page.snapshot_required,
         }
+
+    @app.get(f"{API}/projects/{{project_id}}/runs/{{run_id}}/trace")
+    def run_trace(project_id: str, run_id: str) -> dict:
+        """C1 spike export: span tree and redacted payloads kept in process memory."""
+        record = service.gateway.lookup(project_id, run_id)
+        if tracer is None:
+            raise ApiError("not_found", 404, "Record not found")
+        return {"run_id": run_id, "storage": "memory-spike", **tracer.export(record.trace_id)}
 
     @app.get(f"{API}/projects/{{project_id}}/runs/{{run_id}}/stream")
     def run_stream(
