@@ -1,0 +1,18 @@
+name: raman_baseline_l1
+version: 0.1.0
+created: 2026-12-17
+split: dev
+description: >-
+  评测集 M1 试点：从 raman_baseline v0.1.0 拆出的 L1 单步题草稿。全部为合成资料；
+  与来源任务包同属开发集（评测集指南第 9 节）。题目状态为 auto_checked：已通过
+  自动校验，尚未经过另一家模型独立重做和人工审核，不能用于正式比较模型。
+source_pack:
+  name: raman_baseline
+  version: 0.1.0
+generated_by: claude-opus-5-5 (Anthropic)，2026-12-17；与被测模型 gpt-6-luna 不同厂商
+reviewed_by: []
+validate: uv run python -m mis.evals.validate fixtures/eval_l1/raman_baseline
+score: uv run python -m mis.evals.score fixtures/eval_l1/raman_baseline <answers.yaml>
+trap_coverage_gaps:
+  - T05 资料互相矛盾：来源任务包没有可用的矛盾资料，留给 M1 新任务包
+  - T08 安全与合规：来源任务包没有安全等级资料，需按 IEC 60825-1 现行版本另行出题

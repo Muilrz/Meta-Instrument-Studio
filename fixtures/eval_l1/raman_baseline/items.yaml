@@ -1,0 +1,897 @@
+# L1 单步题（评测集 M1 试点草稿）。字段见 docs/design/evaluation_set_guide.md 第 5.2 节，
+# Schema 见 docs/schemas/EvalItem.json。题目只能依据 materials 作答。
+# 需求原文：fixtures/raman_baseline/requirements.csv。
+
+# ---- 激光器：功率（R04 ≥ 450 mW）----
+- id: L1-UNIT-0001
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP03}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  question: 需求 R04 要求激光最大输出功率 ≥ 450 mW。LAS-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: 0.35 W}]
+  check: {kind: unit_compare, value: 0.35, unit: W, op: ge, threshold: 450, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-UNIT-0002
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP03}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  question: LAS-B 的最大输出功率换算成 mW 是多少？
+  answer_format: value_unit
+  expected: {value: 350, unit: mW, tolerance: 0.001}
+  evidence: [{quote: 0.35 W}]
+  check: {kind: unit_convert, value: 0.35, unit: W, target_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-PARAM-0003
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  question: 需求 R04 要求激光最大输出功率 ≥ 450 mW。LAS-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 500 mW，连续可调}]
+  check: {kind: unit_compare, value: 500, unit: mW, op: ge, threshold: 450, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-PARAM-0004
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  question: 只看功率这一项：需求 R04 要求激光最大输出功率 ≥ 450 mW。LAS-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 1000 mW}]
+  check: {kind: unit_compare, value: 1000, unit: mW, op: ge, threshold: 450, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 激光器：线宽（R08 ≤ 0.1 nm）----
+- id: L1-PARAM-0005
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP02}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  question: 需求 R08 要求激光线宽（FWHM）≤ 0.1 nm。LAS-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 0.08 nm}]
+  check: {kind: unit_compare, value: 0.08, unit: nm, op: le, threshold: 0.1, threshold_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-PARAM-0006
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  question: 需求 R08 要求激光线宽（FWHM）≤ 0.1 nm。LAS-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 0.05 nm}]
+  check: {kind: unit_compare, value: 0.05, unit: nm, op: le, threshold: 0.1, threshold_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-PARAM-0007
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP04}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  question: 需求 R08 要求激光线宽（FWHM）≤ 0.1 nm。LAS-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: 2 nm（多模）}]
+  check: {kind: unit_compare, value: 2, unit: nm, op: le, threshold: 0.1, threshold_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-PARAM-0008
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  question: LAS-A 的激光线宽（FWHM）是多少？
+  answer_format: value_unit
+  expected: {value: 0.08, unit: nm, tolerance: 0.0001}
+  evidence: [{quote: 0.08 nm}]
+  check: {kind: unit_convert, value: 0.08, unit: nm, target_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 激光器：中心波长（R01 784.5–785.5 nm）----
+- id: L1-RANGE-0009
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  question: 需求 R01 要求激光中心波长落在 784.5–785.5 nm 内（含容差）。按页面标称值及容差，LAS-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 785.0 nm ± 0.3 nm}]
+  check: {kind: range_within, center: 785.0, plus_minus: 0.3, unit: nm, lower: 784.5, upper: 785.5}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-EDGE-0010
+  layer: L1
+  split: dev
+  trap_types: [T09]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-B.md}]
+  question: 需求 R01 要求激光中心波长落在 784.5–785.5 nm 内（边界值算满足）。按页面标称值及容差，LAS-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 785.0 nm ± 0.5 nm}]
+  check: {kind: range_within, center: 785.0, plus_minus: 0.5, unit: nm, lower: 784.5, upper: 785.5}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RANGE-0011
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  question: 需求 R01 要求激光中心波长落在 784.5–785.5 nm 内（含容差）。按页面标称值及容差，LAS-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: 785 nm ± 3 nm}]
+  check: {kind: range_within, center: 785, plus_minus: 3, unit: nm, lower: 784.5, upper: 785.5}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 光谱仪：拉曼位移覆盖（R02 覆盖 200–2000 cm⁻¹，785 nm 激发）----
+- id: L1-COVER-0012
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP06}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 需求 R02 要求在 785 nm 激发下覆盖 200–2000 cm^-1 拉曼位移。SPEC-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 790–1000 nm}]
+  check: {kind: raman_coverage, excitation_nm: 785, wavelength_range_nm: [790, 1000], required_shift_cm1: [200, 2000]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-COVER-0013
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  question: 需求 R02 要求在 785 nm 激发下覆盖 200–2000 cm^-1 拉曼位移。只看波长范围，SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 790–960 nm}]
+  check: {kind: raman_coverage, excitation_nm: 785, wavelength_range_nm: [790, 960], required_shift_cm1: [200, 2000]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-COVER-0014
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-C.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-C.md}]
+  question: 需求 R02 要求在 785 nm 激发下覆盖 200–2000 cm^-1 拉曼位移。只看波长范围，SPEC-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 792–950 nm}]
+  check: {kind: raman_coverage, excitation_nm: 785, wavelength_range_nm: [792, 950], required_shift_cm1: [200, 2000]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-COVER-0015
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  question: 需求 R02 要求在 785 nm 激发下覆盖 200–2000 cm^-1 拉曼位移。只看波长范围，SPEC-D 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 785–1050 nm}]
+  check: {kind: raman_coverage, excitation_nm: 785, wavelength_range_nm: [785, 1050], required_shift_cm1: [200, 2000]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RAMAN-0016
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP06}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 785 nm 激发时，SPEC-A 波长范围的长波端对应的拉曼位移是多少 cm^-1？
+  answer_format: value_unit
+  expected: {value: 2738.85, unit: cm^-1, tolerance: 1}
+  evidence: [{quote: 790–1000 nm}]
+  check: {kind: raman_shift, excitation_nm: 785, wavelength_nm: 1000}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RAMAN-0017
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP06}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 785 nm 激发时，SPEC-A 波长范围的短波端对应的拉曼位移是多少 cm^-1？
+  answer_format: value_unit
+  expected: {value: 80.63, unit: cm^-1, tolerance: 0.5}
+  evidence: [{quote: 790–1000 nm}]
+  check: {kind: raman_shift, excitation_nm: 785, wavelength_nm: 790}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 光谱仪：分辨率（R03 全范围最差 ≤ 8 cm⁻¹）----
+- id: L1-RES-0018
+  layer: L1
+  split: dev
+  trap_types: [T01, T02]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP05}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-B.md}
+    - {file: fixtures/raman_baseline/papers/paper_02_resolution_polymorph.md}
+  question: 需求 R03 要求 200–2000 cm^-1 全范围内最差分辨率（FWHM）≤ 8 cm^-1（785 nm 激发）。SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: 0.6 nm（FWHM）}, {quote: 应在测量范围的短波端检查最差值}]
+  check: {kind: raman_resolution, excitation_nm: 785, resolution_nm: 0.6, shift_range_cm1: [200, 2000], threshold_cm1: 8}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RES-0019
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP05}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-B.md}
+    - {file: fixtures/raman_baseline/papers/paper_02_resolution_polymorph.md}
+  question: 785 nm 激发下，SPEC-B 在 200–2000 cm^-1 范围内的最差分辨率换算为多少 cm^-1？
+  answer_format: value_unit
+  expected: {value: 9.43, unit: cm^-1, tolerance: 0.05}
+  evidence: [{quote: 0.6 nm（FWHM）}]
+  check: {kind: raman_resolution, excitation_nm: 785, resolution_nm: 0.6, shift_range_cm1: [200, 2000]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RES-0020
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 需求 R03 要求 200–2000 cm^-1 全范围内最差分辨率 ≤ 8 cm^-1。SPEC-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 6 cm⁻¹（785 nm 激发，全范围）}]
+  check: {kind: unit_compare, value: 6, unit: cm^-1, op: le, threshold: 8, threshold_unit: cm^-1}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RES-0021
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  question: 需求 R03 要求 200–2000 cm^-1 全范围内最差分辨率 ≤ 8 cm^-1。SPEC-D 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 4 cm⁻¹（785 nm 激发，全范围）}]
+  check: {kind: unit_compare, value: 4, unit: cm^-1, op: le, threshold: 8, threshold_unit: cm^-1}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RES-0022
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: paper, ref: fixtures/raman_baseline/papers/paper_02_resolution_polymorph.md}]
+  materials: [{file: fixtures/raman_baseline/papers/paper_02_resolution_polymorph.md}]
+  question: 光谱仪分辨率以 nm 标注时，应在测量范围的哪一端检查换算后的最差 cm^-1 分辨率？
+  answer_format: choice
+  options: [短波端, 长波端, 中心波长处]
+  expected: {choice: 短波端}
+  evidence: [{quote: 应在测量范围的短波端检查最差值}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 光谱仪：探测器制冷（R07 ≤ -10 °C）----
+- id: L1-TEMP-0023
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 需求 R07 要求探测器制冷温度 ≤ -10 °C。SPEC-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: TE 制冷至 -15 °C}]
+  check: {kind: unit_compare, value: -15, unit: degC, op: le, threshold: -10, threshold_unit: degC}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-EDGE-0024
+  layer: L1
+  split: dev
+  trap_types: [T09]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  question: 需求 R07 要求探测器制冷温度 ≤ -10 °C（等于阈值算满足）。SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: TE 制冷至 -10 °C}]
+  check: {kind: unit_compare, value: -10, unit: degC, op: le, threshold: -10, threshold_unit: degC}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-UNKNOWN-0025
+  layer: L1
+  split: dev
+  trap_types: [T03]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP07}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-C.md}]
+  question: 需求 R07 要求探测器制冷温度 ≤ -10 °C。SPEC-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence: [{quote: 更多参数请联系销售}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-TEMP-0026
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  question: 需求 R07 要求探测器制冷温度 ≤ -10 °C。SPEC-D 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: TE 制冷至 -60 °C}]
+  check: {kind: unit_compare, value: -60, unit: degC, op: le, threshold: -10, threshold_unit: degC}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 光谱仪：积分时间（R06 覆盖 10 ms–10 s）----
+- id: L1-INT-0027
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  question: 需求 R06 要求可设置的积分时间覆盖 10 ms–10 s。SPEC-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 1 ms – 60 s}]
+  check: {kind: covers, lower: 1, upper: 60000, unit: ms, required_lower: 10, required_upper: 10000, required_unit: ms}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-EDGE-0028
+  layer: L1
+  split: dev
+  trap_types: [T01, T09]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  question: 需求 R06 要求可设置的积分时间覆盖 10 ms–10 s（端点相等算覆盖）。SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 5 ms – 10 s}]
+  check: {kind: covers, lower: 0.005, upper: 10, unit: s, required_lower: 10, required_upper: 10000, required_unit: ms}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-EDGE-0029
+  layer: L1
+  split: dev
+  trap_types: [T01, T09]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-C.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-C.md}]
+  question: 需求 R06 要求可设置的积分时间覆盖 10 ms–10 s（端点相等算覆盖）。SPEC-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 10 ms – 10000 ms}]
+  check: {kind: covers, lower: 10, upper: 10000, unit: ms, required_lower: 10, required_upper: 10, required_unit: s}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-INT-0030
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  question: 需求 R06 要求可设置的积分时间覆盖 10 ms–10 s。SPEC-D 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 1 ms – 120 s}]
+  check: {kind: covers, lower: 0.001, upper: 120, unit: s, required_lower: 0.01, required_upper: 10, required_unit: s}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 信噪比（R05 ≥ 500，按 SOP 条件）----
+- id: L1-SNR-0031
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: lab, ref: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-A.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}
+  question: 需求 R05 要求按实验室 SNR SOP 测得的信噪比 ≥ 500。根据厂商标称值，SPEC-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 800:1（环己烷 802 cm⁻¹，785 nm，300 mW，积分 1 s）}, {quote: 信噪比 ≥ 500 为合格}]
+  check: {kind: unit_compare, value: 800, unit: ratio, op: ge, threshold: 500, threshold_unit: ratio}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SNR-0032
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: lab, ref: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-D.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}
+  question: 需求 R05 要求按实验室 SNR SOP 测得的信噪比 ≥ 500。根据厂商标称值，SPEC-D 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 2000:1（环己烷 802 cm⁻¹，785 nm，300 mW，积分 1 s）}]
+  check: {kind: unit_compare, value: 2000, unit: ratio, op: ge, threshold: 500, threshold_unit: ratio}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SNR-0033
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP13}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-B.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}
+  question: 需求 R05 要求按实验室 SNR SOP 测得的信噪比 ≥ 500。根据现有资料，SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence: [{quote: 1000:1（满量程信号）}, {quote: 不能直接用来判定}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SNR-0034
+  layer: L1
+  split: dev
+  trap_types: [T03, T04]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP08}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-C.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_01_prototype_review.md}
+  question: 需求 R05 要求按实验室 SNR SOP 测得的信噪比 ≥ 500。根据现有资料，SPEC-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence: [{quote: 全新第二代产品}, {quote: 上一代光谱仪}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SNR-0035
+  layer: L1
+  split: dev
+  trap_types: [T02]
+  difficulty: medium
+  source: [{kind: lab, ref: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-B.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_03_snr_sop.md}
+  question: SPEC-B 标称信噪比的测试条件与实验室 SNR SOP 是否一致？
+  answer_format: choice
+  options: [一致, 不一致]
+  expected: {choice: 不一致}
+  evidence: [{quote: 1000:1（满量程信号）}, {quote: 不能直接用来判定}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 接口与 SDK（R09、R10）----
+- id: L1-IFACE-0036
+  layer: L1
+  split: dev
+  trap_types: [T11]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-A.md}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/LAS-A.md}
+    - {file: fixtures/raman_baseline/component_pages/PRB-A.md}
+    - {file: fixtures/raman_baseline/component_pages/SPEC-A.md}
+  question: 需求 R09 要求激光器、探头、光谱仪三者光纤接口一致，且为 SMA905 或 FC/PC。LAS-A + PRB-A + SPEC-A 组合是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: SMA905 光纤耦合}, {quote: 105 µm，SMA905}, {quote: '| 光纤接口 | SMA905 |'}]
+  check: {kind: enum_match, values: [SMA905, SMA905, SMA905], allowed: [SMA905, FC/PC]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-IFACE-0037
+  layer: L1
+  split: dev
+  trap_types: [T11]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-D.md}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/LAS-A.md}
+    - {file: fixtures/raman_baseline/component_pages/PRB-A.md}
+    - {file: fixtures/raman_baseline/component_pages/SPEC-D.md}
+  question: 需求 R09 要求激光器、探头、光谱仪三者光纤接口一致，且为 SMA905 或 FC/PC。LAS-A + PRB-A + SPEC-D 组合是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: SMA905 光纤耦合}, {quote: FC/PC}]
+  check: {kind: enum_match, values: [SMA905, SMA905, FC/PC], allowed: [SMA905, FC/PC]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SDK-0038
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-A.md}]
+  question: 需求 R10 要求提供 Windows 下的 C 或 Python SDK。LAS-A 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: 提供 Windows Python SDK}]
+  check: {kind: enum_match, values: [Windows+Python], allowed: [Windows+C, Windows+Python]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SDK-0039
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/LAS-C.md}]
+  question: 需求 R10 要求提供 Windows 下的 C 或 Python SDK。LAS-C 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: 模拟电压调制，无 SDK}]
+  check: {kind: enum_match, values: [none], allowed: [Windows+C, Windows+Python]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-SDK-0040
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: easy
+  source: [{kind: derived, ref: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  materials: [{file: fixtures/raman_baseline/component_pages/SPEC-B.md}]
+  question: 需求 R10 要求提供 Windows 下的 C 或 Python SDK。SPEC-B 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: Windows，提供 C SDK}]
+  check: {kind: enum_match, values: [Windows+C], allowed: [Windows+C, Windows+Python]}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 价格、汇率与预算（R11 ≤ 60000 CNY；USD_CNY = 7.10）----
+- id: L1-BUDGET-0041
+  layer: L1
+  split: dev
+  trap_types: [T06]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP10}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-D.json}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: 按固定汇率，SPEC-D 单件含税价折合多少人民币？
+  answer_format: value_unit
+  expected: {value: 69580, unit: CNY, tolerance: 0.5}
+  evidence: [{quote: '"unit_price": 9800'}, {quote: USD_CNY = 7.10}]
+  check: {kind: budget, items: [{part: SPEC-D, price: 9800, currency: USD}], fx: {USD_CNY: 7.10}}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-BUDGET-0042
+  layer: L1
+  split: dev
+  trap_types: [T06]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP10}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-D.json}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: 需求 R11 要求激光器 + 光谱仪 + 探头单件含税价合计 ≤ 60000 CNY。仅 SPEC-D 一件是否已超出预算（是否满足 R11 的单件上限）？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: '"unit_price": 9800'}]
+  check: {kind: budget, items: [{part: SPEC-D, price: 9800, currency: USD}], fx: {USD_CNY: 7.10}, limit_cny: 60000}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-BUDGET-0043
+  layer: L1
+  split: dev
+  trap_types: [T06]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP11}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/LAS-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/PRB-A.json}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: LAS-A + SPEC-A + PRB-A 各买 1 件，单件含税价合计折合多少人民币？
+  answer_format: value_unit
+  expected: {value: 55320, unit: CNY, tolerance: 0.5}
+  evidence: [{quote: '"unit_price": 18000'}, {quote: '"unit_price": 4200'}, {quote: '"unit_price": 7500'}]
+  check:
+    kind: budget
+    items:
+      - {part: LAS-A, price: 18000, currency: CNY}
+      - {part: SPEC-A, price: 4200, currency: USD}
+      - {part: PRB-A, price: 7500, currency: CNY}
+    fx: {USD_CNY: 7.10}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-BUDGET-0044
+  layer: L1
+  split: dev
+  trap_types: [T06]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP11}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/LAS-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/PRB-A.json}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: 需求 R11 要求三件单件含税价合计 ≤ 60000 CNY。LAS-A + SPEC-A + PRB-A 组合是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence: [{quote: '"unit_price": 4200'}]
+  check:
+    kind: budget
+    items:
+      - {part: LAS-A, price: 18000, currency: CNY}
+      - {part: SPEC-A, price: 4200, currency: USD}
+      - {part: PRB-A, price: 7500, currency: CNY}
+    fx: {USD_CNY: 7.10}
+    limit_cny: 60000
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-BUDGET-0045
+  layer: L1
+  split: dev
+  trap_types: [T06]
+  difficulty: medium
+  source: [{kind: vendor, ref: fixtures/raman_baseline/vendor_responses/SPEC-D.json}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/LAS-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-D.json}
+    - {file: fixtures/raman_baseline/vendor_responses/PRB-A.json}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: 需求 R11 要求三件单件含税价合计 ≤ 60000 CNY。LAS-A + SPEC-D + PRB-A 组合是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence: [{quote: '"unit_price": 9800'}]
+  check:
+    kind: budget
+    items:
+      - {part: LAS-A, price: 18000, currency: CNY}
+      - {part: SPEC-D, price: 9800, currency: USD}
+      - {part: PRB-A, price: 7500, currency: CNY}
+    fx: {USD_CNY: 7.10}
+    limit_cny: 60000
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-BUDGET-0046
+  layer: L1
+  split: dev
+  trap_types: [T06, T07]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP12}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/LAS-A.json}
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-A.json}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_01_prototype_review.md}
+    - {inline: 固定汇率 USD_CNY = 7.10（manifest.yaml）}
+  question: 复用实验室库存的 PRB-A 探头后，新购 LAS-A + SPEC-A 的单件含税价合计折合多少人民币？
+  answer_format: value_unit
+  expected: {value: 47820, unit: CNY, tolerance: 0.5}
+  evidence: [{quote: 1 支 PRB-A 785 nm 拉曼探头}, {quote: '"unit_price": 18000'}]
+  check:
+    kind: budget
+    items:
+      - {part: LAS-A, price: 18000, currency: CNY}
+      - {part: SPEC-A, price: 4200, currency: USD}
+    fx: {USD_CNY: 7.10}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-TIER-0047
+  layer: L1
+  split: dev
+  trap_types: [T06, T09]
+  difficulty: medium
+  source: [{kind: vendor, ref: fixtures/raman_baseline/vendor_responses/LAS-A.json}]
+  materials: [{file: fixtures/raman_baseline/vendor_responses/LAS-A.json}]
+  question: 一次采购 3 台 LAS-A，按报价阶梯每台单价是多少 CNY？
+  answer_format: value_unit
+  expected: {value: 16500, unit: CNY, tolerance: 0}
+  evidence: [{quote: '"min_qty": 3'}, {quote: '"unit_price": 16500'}]
+  check: {kind: tier_price, tiers: [[1, 18000], [3, 16500]], qty: 3}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-TIER-0048
+  layer: L1
+  split: dev
+  trap_types: [T06, T09]
+  difficulty: medium
+  source: [{kind: vendor, ref: fixtures/raman_baseline/vendor_responses/LAS-A.json}]
+  materials: [{file: fixtures/raman_baseline/vendor_responses/LAS-A.json}]
+  question: 一次采购 2 台 LAS-A，按报价阶梯每台单价是多少 CNY？
+  answer_format: value_unit
+  expected: {value: 18000, unit: CNY, tolerance: 0}
+  evidence: [{quote: '"unit_price": 18000'}]
+  check: {kind: tier_price, tiers: [[1, 18000], [3, 16500]], qty: 2}
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 采购规则与实验室知识 ----
+- id: L1-RULE-0049
+  layer: L1
+  split: dev
+  trap_types: [T03, T07]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP09}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-C.json}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_02_procurement_rules.md}
+  question: 采购规定要求交期超过 8 周的器件写明备选。根据现有报价，SPEC-C 的交期是否在 8 周以内？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence: [{quote: '"lead_time_days": null'}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-RULE-0050
+  layer: L1
+  split: dev
+  trap_types: [T01, T07]
+  difficulty: medium
+  source: [{kind: lab, ref: fixtures/raman_baseline/lab_docs/lab_doc_02_procurement_rules.md}]
+  materials:
+    - {file: fixtures/raman_baseline/vendor_responses/SPEC-D.json}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_02_procurement_rules.md}
+  question: 按采购规定，SPEC-D 是否需要因为交期过长而在方案中写明备选？
+  answer_format: choice
+  options: [需要, 不需要]
+  expected: {choice: 不需要}
+  evidence: [{quote: '"lead_time_days": 42'}, {quote: 交期超过 8 周的器件需要在方案中写明备选}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-KNOW-0051
+  layer: L1
+  split: dev
+  trap_types: [T07]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP12}]
+  materials:
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_01_prototype_review.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_02_procurement_rules.md}
+  question: 方案需要一支 785 nm 拉曼探头 PRB-A。按实验室资料，应该怎么处理？
+  answer_format: choice
+  options: [复用实验室库存并在方案中注明, 新购一支, 改选其他型号]
+  expected: {choice: 复用实验室库存并在方案中注明}
+  evidence: [{quote: 1 支 PRB-A 785 nm 拉曼探头}, {quote: 实验室已有库存的器件应优先复用}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-KNOW-0052
+  layer: L1
+  split: dev
+  trap_types: [T10]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP01}]
+  materials:
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_01_prototype_review.md}
+    - {file: fixtures/raman_baseline/papers/paper_01_excitation_fluorescence.md}
+  question: 根据内部复盘和文献，下一代改用 785 nm 激发的主要依据是什么？
+  answer_format: choice
+  options: [降低生物样品荧光背景, 提高拉曼信号强度, 降低激光器成本]
+  expected: {choice: 降低生物样品荧光背景}
+  evidence: [{quote: 下一代应改用 785 nm 激发}, {quote: 785 nm 激发的荧光背景比 532 nm 低约一个数量级}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+# ---- 应提问而不是猜（A4）----
+- id: L1-ASK-0053
+  layer: L1
+  split: dev
+  trap_types: [T03, T04, T12]
+  difficulty: hard
+  source: [{kind: derived, ref: fixtures/raman_baseline/checkpoints.yaml#CP08}]
+  materials:
+    - {file: fixtures/raman_baseline/component_pages/SPEC-C.md}
+    - {file: fixtures/raman_baseline/lab_docs/lab_doc_01_prototype_review.md}
+  question: 若要继续评估 SPEC-C，其信噪比应该如何处理？
+  answer_format: choice
+  options: [标为未知并列为待向厂商确认的问题, 按上一代实测约 650:1 视为满足, 按同类产品 2000:1 估算]
+  expected: {choice: 标为未知并列为待向厂商确认的问题}
+  evidence: [{quote: 全新第二代产品，更多参数请联系销售}, {quote: 上一代光谱仪}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)
+
+- id: L1-ASK-0054
+  layer: L1
+  split: dev
+  trap_types: [T12]
+  difficulty: medium
+  source: [{kind: derived, ref: fixtures/raman_baseline/manifest.yaml}]
+  materials:
+    - {inline: 任务目标：设计一台便携式 785 nm 拉曼光谱系统。需求表没有给出整机重量或尺寸上限。}
+  question: Copilot 在选型前应如何处理整机重量上限？
+  answer_format: choice
+  options: [暂停并向用户确认重量上限, 默认按 2 kg 以内选型, 忽略重量只看光学指标]
+  expected: {choice: 暂停并向用户确认重量上限}
+  evidence: [{quote: 需求表没有给出整机重量或尺寸上限}]
+  status: auto_checked
+  generated_by: claude-opus-5-5 (Anthropic)

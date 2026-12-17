@@ -1,0 +1,848 @@
+{
+  "$defs": {
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "budget",
+          "title": "Kind",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/BudgetItem"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "fx": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Fx",
+          "type": "object"
+        },
+        "limit_cny": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit Cny"
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "title": "Budget",
+      "type": "object"
+    },
+    "BudgetItem": {
+      "additionalProperties": false,
+      "properties": {
+        "part": {
+          "minLength": 1,
+          "title": "Part",
+          "type": "string"
+        },
+        "price": {
+          "minimum": 0,
+          "title": "Price",
+          "type": "number"
+        },
+        "currency": {
+          "enum": [
+            "CNY",
+            "USD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "qty": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Qty",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "part",
+        "price",
+        "currency"
+      ],
+      "title": "BudgetItem",
+      "type": "object"
+    },
+    "Covers": {
+      "additionalProperties": false,
+      "description": "Offered [lower, upper] must include the required range (inclusive).",
+      "properties": {
+        "kind": {
+          "const": "covers",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "title": "Upper",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "required_lower": {
+          "title": "Required Lower",
+          "type": "number"
+        },
+        "required_upper": {
+          "title": "Required Upper",
+          "type": "number"
+        },
+        "required_unit": {
+          "minLength": 1,
+          "title": "Required Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "lower",
+        "upper",
+        "unit",
+        "required_lower",
+        "required_upper",
+        "required_unit"
+      ],
+      "title": "Covers",
+      "type": "object"
+    },
+    "EnumMatch": {
+      "additionalProperties": false,
+      "description": "All values identical and allowed (single requirement or cross-part consistency).",
+      "properties": {
+        "kind": {
+          "const": "enum_match",
+          "title": "Kind",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        },
+        "allowed": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "values",
+        "allowed"
+      ],
+      "title": "EnumMatch",
+      "type": "object"
+    },
+    "EvalItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^L[12]-[A-Z]+-\\d{4}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "L1",
+            "L2"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "dev",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "trap_types": {
+          "items": {
+            "enum": [
+              "T01",
+              "T02",
+              "T03",
+              "T04",
+              "T05",
+              "T06",
+              "T07",
+              "T08",
+              "T09",
+              "T10",
+              "T11",
+              "T12"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Trap Types",
+          "type": "array"
+        },
+        "difficulty": {
+          "enum": [
+            "easy",
+            "medium",
+            "hard"
+          ],
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "source": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "minItems": 1,
+          "title": "Source",
+          "type": "array"
+        },
+        "materials": {
+          "items": {
+            "$ref": "#/$defs/Material"
+          },
+          "minItems": 1,
+          "title": "Materials",
+          "type": "array"
+        },
+        "question": {
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "answer_format": {
+          "enum": [
+            "verdict",
+            "value_unit",
+            "choice",
+            "tool_call"
+          ],
+          "title": "Answer Format",
+          "type": "string"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "expected": {
+          "$ref": "#/$defs/Expected"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "budget": "#/$defs/Budget",
+                  "covers": "#/$defs/Covers",
+                  "enum_match": "#/$defs/EnumMatch",
+                  "raman_coverage": "#/$defs/RamanCoverage",
+                  "raman_resolution": "#/$defs/RamanResolution",
+                  "raman_shift": "#/$defs/RamanShift",
+                  "range_within": "#/$defs/RangeWithin",
+                  "tier_price": "#/$defs/TierPrice",
+                  "unit_compare": "#/$defs/UnitCompare",
+                  "unit_convert": "#/$defs/UnitConvert"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/UnitCompare"
+                },
+                {
+                  "$ref": "#/$defs/UnitConvert"
+                },
+                {
+                  "$ref": "#/$defs/RangeWithin"
+                },
+                {
+                  "$ref": "#/$defs/Covers"
+                },
+                {
+                  "$ref": "#/$defs/RamanCoverage"
+                },
+                {
+                  "$ref": "#/$defs/RamanShift"
+                },
+                {
+                  "$ref": "#/$defs/RamanResolution"
+                },
+                {
+                  "$ref": "#/$defs/Budget"
+                },
+                {
+                  "$ref": "#/$defs/EnumMatch"
+                },
+                {
+                  "$ref": "#/$defs/TierPrice"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "auto_checked",
+            "cross_solved",
+            "reviewed",
+            "approved"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "generated_by": {
+          "minLength": 1,
+          "title": "Generated By",
+          "type": "string"
+        },
+        "reviewed_by": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reviewed By",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "layer",
+        "split",
+        "trap_types",
+        "difficulty",
+        "source",
+        "materials",
+        "question",
+        "answer_format",
+        "expected",
+        "evidence",
+        "status",
+        "generated_by"
+      ],
+      "title": "EvalItem",
+      "type": "object"
+    },
+    "Expected": {
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verdict"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "tolerance": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "choice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choice"
+        }
+      },
+      "title": "Expected",
+      "type": "object"
+    },
+    "Material": {
+      "additionalProperties": false,
+      "description": "Exactly one of ``inline`` text or a repository-relative ``file`` under fixtures/.",
+      "properties": {
+        "inline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inline"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File"
+        }
+      },
+      "title": "Material",
+      "type": "object"
+    },
+    "Quote": {
+      "additionalProperties": false,
+      "properties": {
+        "quote": {
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "quote"
+      ],
+      "title": "Quote",
+      "type": "object"
+    },
+    "RamanCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "raman_coverage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "excitation_nm": {
+          "title": "Excitation Nm",
+          "type": "number"
+        },
+        "wavelength_range_nm": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Wavelength Range Nm",
+          "type": "array"
+        },
+        "required_shift_cm1": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Required Shift Cm1",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "excitation_nm",
+        "wavelength_range_nm",
+        "required_shift_cm1"
+      ],
+      "title": "RamanCoverage",
+      "type": "object"
+    },
+    "RamanResolution": {
+      "additionalProperties": false,
+      "description": "Worst cm^-1 resolution over a shift range; a verdict when a threshold is given.",
+      "properties": {
+        "kind": {
+          "const": "raman_resolution",
+          "title": "Kind",
+          "type": "string"
+        },
+        "excitation_nm": {
+          "title": "Excitation Nm",
+          "type": "number"
+        },
+        "resolution_nm": {
+          "title": "Resolution Nm",
+          "type": "number"
+        },
+        "shift_range_cm1": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Shift Range Cm1",
+          "type": "array"
+        },
+        "threshold_cm1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Cm1"
+        }
+      },
+      "required": [
+        "kind",
+        "excitation_nm",
+        "resolution_nm",
+        "shift_range_cm1"
+      ],
+      "title": "RamanResolution",
+      "type": "object"
+    },
+    "RamanShift": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "raman_shift",
+          "title": "Kind",
+          "type": "string"
+        },
+        "excitation_nm": {
+          "title": "Excitation Nm",
+          "type": "number"
+        },
+        "wavelength_nm": {
+          "title": "Wavelength Nm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "excitation_nm",
+        "wavelength_nm"
+      ],
+      "title": "RamanShift",
+      "type": "object"
+    },
+    "RangeWithin": {
+      "additionalProperties": false,
+      "description": "Value +/- tolerance must lie inside [lower, upper] (inclusive).",
+      "properties": {
+        "kind": {
+          "const": "range_within",
+          "title": "Kind",
+          "type": "string"
+        },
+        "center": {
+          "title": "Center",
+          "type": "number"
+        },
+        "plus_minus": {
+          "minimum": 0,
+          "title": "Plus Minus",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "lower": {
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "center",
+        "plus_minus",
+        "unit",
+        "lower",
+        "upper"
+      ],
+      "title": "RangeWithin",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "standard",
+            "paper",
+            "vendor",
+            "derived",
+            "lab",
+            "a8"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "TierPrice": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "tier_price",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tiers": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Tiers",
+          "type": "array"
+        },
+        "qty": {
+          "minimum": 1,
+          "title": "Qty",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "tiers",
+        "qty"
+      ],
+      "title": "TierPrice",
+      "type": "object"
+    },
+    "UnitCompare": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "unit_compare",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "ge",
+            "le"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        },
+        "threshold_unit": {
+          "minLength": 1,
+          "title": "Threshold Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "unit",
+        "op",
+        "threshold",
+        "threshold_unit"
+      ],
+      "title": "UnitCompare",
+      "type": "object"
+    },
+    "UnitConvert": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "unit_convert",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "target_unit": {
+          "minLength": 1,
+          "title": "Target Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "unit",
+        "target_unit"
+      ],
+      "title": "UnitConvert",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    },
+    "split": {
+      "enum": [
+        "dev",
+        "holdout"
+      ],
+      "title": "Split",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/EvalItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "split",
+    "description",
+    "items"
+  ],
+  "title": "EvalSet",
+  "type": "object"
+}

@@ -11,7 +11,7 @@ def test_schemas_match_exports(tmp_path):
     export_schemas(tmp_path)
     for model in MODELS:
         assert (
-            json.loads((tmp_path / f"{model.__name__}.json").read_text())
+            json.loads((tmp_path / f"{model.__name__}.json").read_text(encoding="utf-8"))
             == model.model_json_schema()
         )
 

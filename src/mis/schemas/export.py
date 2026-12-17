@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from mis.evals.schema import EvalItem, EvalSet
 from mis.rules.compare import CheckResult, RamanContext
 from mis.rules.evaluate import Evaluation
 from mis.schemas.artifacts import AgentArtifact, Claim
@@ -46,6 +47,8 @@ MODELS = (
     ImpactReport,
     ClaimTrace,
     ProjectBackup,
+    EvalItem,
+    EvalSet,
 )
 
 
