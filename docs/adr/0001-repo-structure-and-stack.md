@@ -3,7 +3,7 @@
 - 状态：提议中（待评审）；数据库部分及 C1 Trace 存储与保留策略、C2 经验评分与生命周期存储规划已由负责人确认
 - 日期：2026-11-05
 - 修订：
-  - 2026-12-17，D1 技术栈补充 MIS BFF 的 HTTP 框架 FastAPI + uvicorn（负责人同意），目录结构加入 `src/mis/bff/`；不改变本 ADR 整体待评审状态
+  - 2026-12-17，D1 技术栈补充 MIS BFF 的 HTTP 框架 FastAPI + uvicorn（负责人同意），目录结构加入 `src/mis/bff/`、`src/mis/context/`、`src/mis/trace/`、`frontend/`；前端一行写明 React + Vite（React + TypeScript 已由 ADR-0002 确认）；不改变本 ADR 整体待评审状态
   - 2026-12-16，“目录结构”一节按当前仓库更新（新增 db/、migrations/、compose.yaml、docs/schemas、docs/spike 等）；不改变本 ADR 整体待评审状态
   - 2026-12-15，按需求清单 A12：统一知识库加入精选外部资料；C2 评分、评分历史和自动生命周期推迟启用，knowledge schema 的 V1 只建经验有效性、使用事件和审核管理记录，存储边界不变
   - 2026-11-08，落实已确认的 C1/C2：Trace 标准、采集与保留策略，以及 knowledge schema 的经验评分、使用事件、评分历史和生命周期存储；不改变本 ADR 整体待评审状态
@@ -39,7 +39,7 @@ P0 需要确定代码放在哪里、用什么语言和工具，后续阶段才�
 | 数据库 | PostgreSQL 17（带 pgvector 扩展），开发、测试、CI、正式环境都用它，不使用 SQLite | P1 |
 | 开发数据库 | **Neon 云数据库**（新加坡），见下文“部署” | P1 |
 | CI 数据库 | GitHub Actions 服务容器，`pgvector/pgvector:pg17` 镜像 | P1 |
-| 前端 | TypeScript | P3（只读查看页面）、P5（正式界面） |
+| 前端 | TypeScript + React（ADR-0002）；构建与开发服务器用 Vite，测试用 Vitest；CI 单独的 frontend 任务 | P2（最小验证页）、P3（只读查看页面）、P5（正式界面） |
 
 ### 存储总览
 
@@ -162,7 +162,10 @@ MIS/
 │  ├─ importers/              基准任务包导入
 │  ├─ adapters/               DeerFlow Adapter，运行在 MIS 后端
 │  ├─ bff/                    MIS BFF：REST / SSE、运行事件日志、演示模式
+│  ├─ context/                Context Builder：按角色组装业务上下文
+│  ├─ trace/                  C1 Trace（P2 Spike：OpenTelemetry Span、骨架与内容分离）
 │  └─ agents/                 MIS 扩展，经官方扩展接口加载进 DeerFlow Gateway 进程
+├─ frontend/                  React + TypeScript 验证页，只调用 MIS BFF
 ├─ tests/                     自动化测试；tests/data/ 放测试数据
 ├─ fixtures/                  基准任务包，每个包独立带版本号
 │  └─ raman_baseline/
