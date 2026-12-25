@@ -7,6 +7,7 @@
 - 补充记录：2026-11-08，Context 运行管理直接复用 DeerFlow；MIS Context Builder 最小化；DeerMem 候选抽取/去重/整合先验证后复用，正式经验仍遵守 A2/C2
 - 修订：2026-12-15，按需求清单 A12 调整第 4、6 章：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 只做有效性保护、人工管理和使用事件记录；Evolution 以离线 harness 改进为主线；原生记忆不直接启用、不复刻
 - 补充记录：2026-12-17，记录 P2 公司电脑预开发的实现位置与 P2 版事件契约（3.3、7.2、8.3 节末尾的“P2 实现记录”）；均未接真实 Runtime 验证，不改变模块边界和已确认决定；2026-12-25 更新 3.3、8.3 节的记录
+- 补充记录：2026-12-25，按 ADR-0002 修订，4.1 节改为不接入 DeerMem，候选提取和关系判断由 MIS 轻量实现
 - 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、A12、C1、C2
 - 相关：[总体架构](../architecture.md)、[开发计划](../plans/development_plan.md)、[数据库与权限](../adr/0001-repo-structure-and-stack.md)
 
@@ -129,23 +130,25 @@ P2 实现记录（2026-12-17，未接真实 Runtime）：`src/mis/context/builde
 
 Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience、review_experience、manage_experience（修改、标记失效、归档、恢复）；evaluate_scores 和自动 manage_lifecycle 在 C2 评分启用后再加（A12）。Context Builder 调用 retrieve 后决定选中和注入；执行结果再产生 applied / outcome 事件，不能把召回自动算作使用成功。
 
-禁用/隔离原生 MemoryMiddleware 对 MIS 正式长期知识的自动提交、自动读回和隐藏注入，避免两套权威记忆库；**DeerMem 的事实抽取、近重复判定、可选整合并不因此废弃**。2026-12-15 负责人复核后确认：不直接启用原生记忆作为正式记忆，也不复刻其实现，理由见 ADR-0002“原生记忆替代方案复核”。P2 在独立候选区验证能否以稳定公开接口/薄 Adapter 调用，无低侵入路径则使用轻量候选处理实现。P2 不实现完整 C2 引擎。
+禁用/隔离原生 MemoryMiddleware 对 MIS 正式长期知识的自动提交、自动读回和隐藏注入，避免两套权威记忆库。2026-12-15 负责人复核后确认：不直接启用原生记忆作为正式记忆，也不复刻其实现，理由见 ADR-0002“原生记忆替代方案复核”。2026-12-25 按 P2 评估决定：DeerMem 的抽取、去重、整合也不接入，由 MIS 轻量实现。P2 不实现完整 C2 引擎。
 
-### 4.1.1 DeerMem 能力复用与正式知识隔离
+### 4.1.1 候选经验处理与正式知识隔离
 
-| 能力 | DeerFlow / DeerMem 候选复用 | MIS 必须自建或保留 |
+| 能力 | 复用 DeerFlow 的部分 | MIS 实现 |
 |---|---|---|
 | 历史消息摘要、工作上下文和文件卸载 | 原生直接复用 | 仅业务 Brief 组装及硬约束保护 |
-| 事实/偏好提取 | 优先复用抽取逻辑，P2 测试是否可无写入调用 | A2 事件触发（非每轮自动提取）、项目与 Evidence 绑定 |
-| 近重复、候选整合 | 优先复用去重/整合建议，P4 验证；不等于自动批准 | same / more-specific / contradictory / unrelated，版本、支持来源、冲突人工裁决 |
-| 存储及检索 | 可复用接口；默认文件/SQLite 索引仅用于 Spike 对比 | `mis` Project Memory，`knowledge` + pgvector 统一知识库；审核/有效性过滤 |
-| 过期和遗忘 | 可参考 DeerMem staleness | V1 正式经验执行有效性保护、人工归档和审计；C2 评分与生命周期启用后按 C2 执行；均不受原生自动过期覆盖 |
+| 候选经验提取 | 无 | A2 事件触发（非每轮自动提取），输入为事件和关联 Evidence，一次结构化输出；没有依据就不产生候选 |
+| 近重复与关系判断 | 无 | pgvector 召回相似项；数值、单位、适用条件先按规则比较，再给出 same / more-specific / contradictory / unrelated 建议；不自动合并，冲突人工裁决 |
+| 存储及检索 | 无 | `mis` Project Memory，`knowledge` + pgvector 统一知识库；审核/有效性过滤；保留全部来源和版本 |
+| 过期和遗忘 | 无 | V1 正式经验执行有效性保护、人工归档和审计；C2 评分与生命周期启用后按 C2 执行 |
+
+不接入 DeerMem 的依据见 [P2 DeerMem 评估](../spike/P2_deermem_reuse.md)。
 
 ```text
 A2 事件（UserCorrection / UserQuestion / 多项目未知 / 复盘；P7 TestResult）
- → CandidateExtractionAdapter（先验证 DeerMem，再选轻量回退）
+ → CandidateExtractionAdapter（MIS 轻量实现，P3）
  → ExperienceCandidate（保存原业务事件 / Evidence / 版本 / scope）
- → CandidateRelationAdapter（优先复用去重和整合建议）
+ → CandidateRelationAdapter（召回相似项，给出关系建议，P4）
  → MIS Promotion Pool（来源不丢，冲突不覆盖）
  → 人工审核（P5）→ ExperienceMemory（knowledge 正式经验）
  → 审核/范围/有效性过滤 → Context Builder → DeerFlow Agent
@@ -212,7 +215,7 @@ Sandbox 临时文件不能替代 MIS 原始资料与业务存储；需要保留�
 
 ## 6. Evolution Pipeline
 
-Evolution Service 自研并由 MIS Backend 管理；可使用经过验证的 DeerMem 候选提取/去重建议，但不把自动记忆等同于自进化，也不绕过 A2 人工审核、A6/A8 离线回归与批准。
+Evolution Service 自研并由 MIS Backend 管理；不把自动记忆等同于自进化，也不绕过 A2 人工审核、A6/A8 离线回归与批准。
 
 按 A12，下图中“候选改进 / 新考题”这一支是主线：确认的错误和评测集失败题按 Trace 定位，修改 Prompt / Skill / 配置，用基准任务包和[评测集](evaluation_set_guide.md)回归，人工批准后发布。“候选经验”这一支是辅助线索。
 
@@ -330,6 +333,6 @@ P2 实现记录（2026-12-17，Spike，内存存储）：`src/mis/trace/`。根 
 
 ### 8.4 验证清单与阶段边界
 
-P2 在 `docs/spike/P2_deerflow_integration.md` 登记锁定 commit、依赖/镜像、配置、Adapter 版本、接口映射和复现命令，验证 Backend 独立调用、三个角色隔离、原生 Context 压缩与约束保持、自动正式记忆隔离、DeerMem 候选提取/去重受控复用与回退、结构化写入、SSE、人工暂停恢复、PostgreSQL Checkpoint、Sandbox、预算和部分失败。当前上述结果均待验证，不虚构已实现接口。
+P2 在 `docs/spike/P2_deerflow_integration.md` 登记锁定 commit、依赖/镜像、配置、Adapter 版本、接口映射和复现命令，验证 Backend 独立调用、三个角色隔离、原生 Context 压缩与约束保持、自动正式记忆隔离、候选经验处理的路线、结构化写入、SSE、人工暂停恢复、PostgreSQL Checkpoint、Sandbox、预算和部分失败。当前上述结果均待验证，不虚构已实现接口。
 
 P3 实现生产化最小闭环及 C1 基础设施，P4 接真实源和 C2 引擎，P5 完整自研 UI 与人工治理，P7 测试反馈。关键门槛失败按 ADR-0002 重新评估；不以临时内存状态、共享上下文或侵入核心补丁替代通过记录。P1 不提前承担 Runtime、C2 引擎、BFF 或 Trace 基础设施。

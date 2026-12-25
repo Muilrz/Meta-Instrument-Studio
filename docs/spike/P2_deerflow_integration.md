@@ -972,7 +972,7 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 |---|---|---|
 | 版本与许可证 | ~~锁定依赖的逐项许可证登记~~（第 27 节已完成）；镜像内系统包的 SBOM | 是 |
 | Context | ~~`build_context` 实现；跨项目 / 角色隔离与预算离线测试~~（第 26 节已完成）；~~接入 Adapter 提交路径~~（第 27 节已完成）；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 是 |
-| DeerMem | 结论草案已写，建议走轻量回退（第 27 节）；待负责人决定，P3 候选生成前必须明确 | 否 |
+| DeerMem | ~~复用或回退的结论~~（第 27 节已完成：不接入，P3 由 MIS 轻量实现） | 否 |
 | REST / SSE + React | ~~最小 BFF、MIS 事件格式、ID 映射查询、断线重连与快照、错误归一化、React 验证页~~（第 26 节已完成，演示模式）；与真实 Gateway 联调、核对上游事件形状 | 是 |
 | Sandbox | 同一规划内不同 Specialist 的隔离、网络 / 资源负例、取消清理；火绒告警独立复核 | 是 |
 | C1 | ~~MIS 侧关键 Span、run_id / trace_id 关联、层级与内容导出~~（第 26 节已完成）；~~Gateway 内 LLM / Tool 记录与汇入代码~~（第 27 节已完成）；在真实 Gateway 中验证 | 是 |
@@ -1018,8 +1018,9 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 | `build_context` 接入任务提交路径 | `src/mis/context/delivery.py` | `9dec3dc` |
 | Gateway 内 LLM / Tool 调用记入运行 Trace | `src/mis/agents/native_trace.py`、`src/mis/trace/gateway.py` | `1ed02b2` |
 | 锁定依赖许可证登记 | [P2_license_inventory.md](P2_license_inventory.md) | `29a5c61` |
-| DeerMem 复用或回退结论草案 | [P2_deermem_reuse.md](P2_deermem_reuse.md) | `61c305a` |
+| DeerMem 复用或回退结论：不接入 | [P2_deermem_reuse.md](P2_deermem_reuse.md) | `61c305a` |
 | 第二个任务包草案和 19 道 T05 / T08 题 | `fixtures/raman_532_teaching/`、`fixtures/eval_l1/raman_532_teaching/` | `e2211b1` |
+| 合并回答片段；BFF 重启后恢复角色和 A4 恢复段 | `src/mis/bff/`、`src/mis/adapters/task_store.py` | `b87c479` |
 
 ### 27.1 对照源码发现的问题（已修）
 
@@ -1053,12 +1054,24 @@ MIS 侧设置 `MIS_TRACE_SPOOL_DIR` 为同一目录。记录失败只写日志�
 
 ### 27.4 验证与限制
 
-- 本机完整测试 395 passed、2 skipped，另有 35 个连不上测试库的错误，以 Docker CI 为准；截至 `61c305a` 的各次 CI 均通过。
+- 本机完整测试 401 passed、2 skipped，另有 35 个连不上测试库的错误，以 Docker CI 为准；截至 `61c305a` 的各次 CI 均通过。
 - 新增 `tests/test_native_middlewares.py`：在真实 LangChain Agent 图里（版本与 DeerFlow 锁定的一致，模型是假的）运行 Trace 中间件和补派中间件。CI 每次都跑，本机跳过。它不等于在 DeerFlow 里运行过。
-- 仍需在真实 Gateway 中确认：事件形状、中间件在 Lead 和 Specialist 上都生效、压缩保真、恢复段的 Trace 归属。BFF 重启后不记得恢复段，对应的 Trace 会缺失，P3 持久化时解决。
+- 仍需在真实 Gateway 中确认：事件形状、中间件在 Lead 和 Specialist 上都生效、压缩保真、恢复段的 Trace 归属。
 - Trace 中间件在上游几个会改写请求的中间件外层，记录到的输入可能与最终发给模型的请求略有差别。
 
-联调时重点观察（已知，未处理）：
+### 27.5 事件合并与重启恢复
 
-- 每个文本片段都是一条事件，长回答可能超出内存事件日志的 1000 条窗口，触发页面重新同步。
-- 如果 BFF 在 `task_started` 之后重启，而上游没有重放该事件，角色会显示 unknown。
+第 27.4 节初稿列过两个已知问题，加上恢复段丢失，现已处理。只有离线测试，未接真实 Gateway。
+
+| 问题 | 现在的做法 |
+|---|---|
+| 每个文本片段一条事件，长回答会超出内存事件日志的 1000 条窗口 | 同一条消息的片段合并后再写：满 400 字，或满 80 字且到句末时写一条。测试中 300 个片段合成 3 条，内容和顺序不变 |
+| BFF 重启后任务角色丢失 | 从事件日志找回。实测旧行为比原先记录的严重：上游重放时缺少 `task_started`，会因同一事件内容不一致而报错，中断整个事件接收 |
+| BFF 重启后不记得 A4 恢复段，状态和 Trace 都跟错运行 | 从命令账本查回恢复命令，按顺序跟随最新一段 |
+
+仍有的限制：
+
+- 恢复依赖 PostgreSQL 事件日志和命令账本；演示模式的内存日志在重启后仍会丢失。
+- 上游默认只保留最近 256 条事件。如果 BFF 重启时上游已丢弃开头部分，合并的分段位置会变，回答文字可能重复显示一部分。状态、任务和业务记录不受影响。
+- 合并只在收到下一条事件时检查，模型在句子中间停顿时，未满的一小段会晚一点显示。
+- 取消操作仍只记在进程内：取消后重启 BFF，状态可能显示为未知，P3 持久化运行记录时解决。

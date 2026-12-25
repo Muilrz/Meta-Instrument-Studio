@@ -130,7 +130,7 @@ footer{font-size:13px;color:var(--mut)}
 <div class="fig"><b>2 个进程</b><span>MIS 代码分在 MIS 后端和 DeerFlow 两处运行</span></div>
 <div class="fig"><b>P2 进行中</b><span>P0、P1 完成；P3～P7 未开始</span></div>
 </div>
-<p class="note">依据：<code>feat/p2-office</code> 分支，2026-12-16 整理，2026-12-25 按公司电脑上的开发结果（提交 <code>0221f6f</code>～<code>e2211b1</code>）更新状态。门槛状态是根据验证报告做的判断，不是正式验收结论。文字版见 <code>docs/platform_overview.md</code>。</p>
+<p class="note">依据：<code>feat/p2-office</code> 分支，2026-12-16 整理，2026-12-25 按公司电脑上的开发结果（提交 <code>0221f6f</code>～<code>b87c479</code>）更新状态。门槛状态是根据验证报告做的判断，不是正式验收结论。文字版见 <code>docs/platform_overview.md</code>。</p>
 </div>
 </header>
 
@@ -389,7 +389,7 @@ footer{font-size:13px;color:var(--mut)}
 <li>原生作用域没有 <code>project_id</code>，会串项目。</li>
 <li>默认存在 PostgreSQL 之外，形成第二份权威数据。</li>
 <li>隐藏注入让同一道题前后输入不同，回归无法比较。</li>
-<li>现行决定是调用 DeerMem 的抽取和去重，结果写入 <code>knowledge</code>，由 Context Builder 显式注入；源码评估草案建议改走轻量回退，待负责人决定。</li>
+<li>原生记忆附带的抽取和去重模块 DeerMem 不接入；候选经验由 MIS 轻量实现（P3 提取，P4 判断关系），结果写入 <code>knowledge</code>，由 Context Builder 显式注入。</li>
 </ul>
 </div>
 </div>
@@ -437,10 +437,10 @@ footer{font-size:13px;color:var(--mut)}
 
 <section class="band alt" id="gates">
 <div class="wrap">
-<h2>P2 门槛：4 项通过，6 项部分通过，1 项未做</h2>
-<div class="bar" role="img" aria-label="11 项门槛中 4 项通过、6 项部分通过、1 项未做">
-<div class="ok" style="width:36.4%">4 通过</div>
-<div class="part" style="width:50.6%">6 部分</div>
+<h2>P2 门槛：5 项通过，5 项部分通过，1 项未做</h2>
+<div class="bar" role="img" aria-label="11 项门槛中 5 项通过、5 项部分通过、1 项未做">
+<div class="ok" style="width:43.5%">5 通过</div>
+<div class="part" style="width:43.5%">5 部分</div>
 <div class="no" style="width:13%">1 未做</div>
 </div>
 <p class="barkey">共 11 项，取自开发计划的 P2 验收清单。标“剩余需要 Docker”的要在个人电脑上做。</p>
@@ -451,7 +451,7 @@ footer{font-size:13px;color:var(--mut)}
 <tr><td>Backend 独立调用、版本锁定</td><td><span class="chip part">部分</span></td><td>commit 与镜像 digest 已固定，根许可证 MIT；锁定依赖的许可证已登记；镜像系统包未登记<span class="tag">剩余需要 Docker</span></td></tr>
 <tr><td>Copilot + 三个 Specialist 最小场景、并行</td><td><span class="chip ok">通过</span></td><td>P2-0F 真实闭环；并行只证明模型调用有约 3.9 秒重叠</td></tr>
 <tr><td>原生 Context 隔离、摘要与硬约束保真</td><td><span class="chip part">部分</span></td><td>build_context 已接入提交路径并离线测试；真实压缩未验证<span class="tag">剩余需要 Docker</span></td></tr>
-<tr><td>默认记忆隔离 / DeerMem 复用</td><td><span class="chip part">部分</span></td><td>隔离已做（记忆关闭）；DeerMem 结论草案建议走轻量回退，待负责人决定；本项可选</td></tr>
+<tr><td>默认记忆隔离 / DeerMem 复用</td><td><span class="chip ok">通过</span></td><td>隔离已做（记忆关闭）；DeerMem 已决定不接入，P3 由 MIS 轻量实现</td></tr>
 <tr><td>Artifact 写入、幂等、部分失败</td><td><span class="chip ok">通过</span></td><td>P2-0E、P2-0F</td></tr>
 <tr><td>SSE + React 最小接入</td><td><span class="chip part">部分</span></td><td>BFF、SSE 续传、React 页已实现，演示模式走通，事件已按上游源码修正；未接真实 Gateway<span class="tag">剩余需要 Docker</span></td></tr>
 <tr><td>A4 暂停与恢复、重启</td><td><span class="chip ok">通过</span></td><td>P2-0D 补验，跨 Gateway 重启</td></tr>
@@ -469,13 +469,13 @@ footer{font-size:13px;color:var(--mut)}
 <div class="wrap">
 <h2>下一步：回个人电脑接真实 Runtime</h2>
 <div class="steps">
-<div class="step"><b>公司电脑部分已完成</b><span>BFF REST / SSE、事件日志、build_context、C1 适配路径、React 验证页、评测集 M1 工具；12 月 25 日补上：事件处理修正、上下文接入提交路径、Gateway 侧 Trace、依赖许可证登记、DeerMem 结论草案、第二个任务包。均未接真实 Runtime。</span></div>
+<div class="step"><b>公司电脑部分已完成</b><span>BFF REST / SSE、事件日志、build_context、C1 适配路径、React 验证页、评测集 M1 工具；12 月 25 日补上：事件处理修正、上下文接入提交路径、Gateway 侧 Trace、依赖许可证登记、DeerMem 定为不接入、第二个任务包、回答片段合并与重启恢复。均未接真实 Runtime。</span></div>
 <div class="step later"><b>BFF 接真实 Gateway</b><span>安装 task_run_mapping / run_events 表，核对上游事件形状，验证重连、A4 恢复、取消。需要 Docker。</span></div>
 <div class="step later"><b>Context 真实压缩</b><span>开启原生摘要，触发压缩后检查硬约束和 Evidence ID 是否都在。需要 Docker。</span></div>
 <div class="step later"><b>Gateway 侧 C1</b><span>启用 Trace 中间件，确认四个 Agent 的调用进入同一 trace_id。需要 Docker。</span></div>
 <div class="step later"><b>Sandbox 细项与镜像 SBOM</b><span>不同 Specialist 隔离、网络 / 资源负例、取消清理；镜像系统包登记。需要 Docker。</span></div>
 <div class="step par"><b>评测集 M1 审核</b><span>73 道题和新任务包由另一家模型交叉重做 + 人工审核；核对激光安全标准原文。不需要 Docker。</span></div>
-<div class="step later"><b>P2 收尾</b><span>负责人决定 DeerMem 路线和许可证留意项、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告。</span></div>
+<div class="step later"><b>P2 收尾</b><span>负责人决定许可证留意项、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告。</span></div>
 </div>
 <p class="note">完整安排以 docs/plans/P2_deerflow_integration.md 的“下一步”为准；证据见 Spike 报告第 26、27 节。演示模式只证明 MIS 侧契约和页面，不是 Runtime 证据。</p>
 </div>

@@ -7,6 +7,7 @@
 - 修订：2026-11-08，明确原生 Context 复用及 DeerMem 候选抽取/去重/整合的受控复用路线；保留 MIS 权威数据、A2 人工晋升和 C2 经验治理
 - 修订：2026-12-15，负责人确认需求清单 A12：复核并否决“直接启用原生记忆”和“复刻原生记忆”两种替代方案，维持 DeerMem 受控复用；C2 评分与自动生命周期推迟启用，V1 只做有效性保护和人工管理；自进化以离线 harness 改进为主线
 - 修订：2026-12-16，只更新状态描述：P2 集成验证已开始、Spike 报告已生成；决策内容不变
+- 修订：2026-12-25，负责人委托按源码评估处理：**不接入 DeerMem 的抽取、去重和整合，改用 MIS 自己的轻量实现**；依据见 [P2 DeerMem 评估](../spike/P2_deermem_reuse.md)。其他边界不变
 - 相关：[总体架构](../architecture.md)、[Agent 内部架构设计](../design/agent_architecture.md)、[需求清单](../design/agent_architecture_requirements.md)、[开发计划](../plans/development_plan.md)、[ADR-0001](0001-repo-structure-and-stack.md)
 
 验证记录（2026-11-15）：P2-0B 真实 Gateway Smoke、P2-0C 集成与 P2-0D 诊断/恢复证据见 [P2 Spike 报告第 19–21 节](../spike/P2_deerflow_integration.md)。选型决定不变，完整 P2 验收仍待关键缺口闭合；历史正文的“尚未执行”描述保留为决策当时状态。
@@ -43,7 +44,7 @@ A1–A8、A12、C1、C2 和 G1–G6 继续生效（C2 的 V1 实施范围按 A12
 | MIS Backend | 自建 BFF / Business API，负责权限和业务边界 |
 | Agent 调度 | DeerFlow Lead Agent + SubAgents；分别承载 Project Copilot 与三个 Specialist |
 | Context | DeerFlow 原生 SubAgent 隔离、Summarization、文件卸载和 Middleware；MIS Context Builder 仅轻量组装业务 Brief、权限、Evidence 和预算 |
-| Memory | DeerFlow Checkpoint 负责工作记忆；DeerMem 抽取、去重、整合、检索作为**优先复用候选**，P2 验证能否独立、无正式库写入地使用；MIS 负责 Project Memory、跨项目知识（以精选外部资料和实验室文档为主）、人工晋升及有效性管理；C2 评分推迟启用（A12）。不直接启用原生 MemoryMiddleware 作为正式记忆，也不复刻其实现 |
+| Memory | DeerFlow Checkpoint 负责工作记忆；DeerMem 的抽取、去重、整合**不接入**，由 MIS 轻量实现（2026-12-25）；MIS 负责 Project Memory、跨项目知识（以精选外部资料和实验室文档为主）、人工晋升及有效性管理；C2 评分推迟启用（A12）。不直接启用原生 MemoryMiddleware 作为正式记忆，也不复刻其实现 |
 | 自进化 | MIS Evolution Service，以评测驱动的离线 harness 改进为主线：回归和人工批准后发布 |
 | Tools | DeerFlow Tools / MCP + MIS Tool Gateway |
 | Sandbox | DeerFlow Docker Sandbox，P2 验证文件、网络、资源隔离 |
@@ -61,7 +62,9 @@ Project Copilot 拥有需求拆解和方案汇总的业务责任，DeerFlow Lead
 
 Specialist 不直接通信，返回结构化结果给 Copilot。运行层不能直接改写 `mis` / `knowledge` 业务主数据；调用 MIS 授权服务写入，数据库权限遵循 ADR-0001。
 
-### Context 和 DeerMem 复用决策（2026-11-08）
+### Context 和 DeerMem 复用决策（2026-11-08，DeerMem 部分于 2026-12-25 修订）
+
+> **2026-12-25 修订**：P2 源码评估表明，DeerMem 的抽取会按固定规则丢弃项目级内容，去重会把矛盾的结论合并掉，合并后只留一个来源，不满足下面的要求。因此采用下文“无法低侵入复用时”的回退路线：候选提取（P3）和关系判断（P4）由 MIS 实现，不接入 DeerMem 代码，也不再做固定样本实测。依据和回退方案见 [P2 DeerMem 评估](../spike/P2_deermem_reuse.md)。下面保留 2026-11-08 的原文；其中阻断自动写入、来源保留、人工审核等要求继续有效。
 
 - **Context 不重造通用引擎**：DeerFlow 负责子 Agent 隔离、运行历史摘要/压缩、文件卸载和 Checkpoint；MIS Context Builder 收敛为 Business Context Assembler，按 `project_id`、Agent 角色、已确认基线、Evidence、Brief 与预算选择业务片段。P2 验证摘要不丢硬约束和 Evidence ID。
 - **三层 Memory 边界不变**：Working Memory 属于 Runtime；Project Memory 以 Project Service/`mis` 为事实权威；Lab Knowledge 和 Experience Memory 共同落在 MIS `knowledge`，经作用域和审核状态过滤。DeerMem 的默认文件/SQLite 索引不成为正式项目事实或经验的第二份权威数据。
@@ -101,7 +104,7 @@ DeerFlow 官方资料描述了 Lead Agent、Subagent、Middleware、Tools / MCP�
 P2 改为 DeerFlow Integration Spike，不再要求至少两个框架完成全量比较。以固定 Raman 材料与模拟工具验证：
 
 - Backend 无需 DeerFlow 前端即可独立被 MIS 调用；Lead Agent + 三个 Specialist 可配置并执行。
-- 轻量 Context Builder 与 Specialist 隔离；默认 MemoryMiddleware 对正式库的自动写入/读回和隐藏注入隔离；另在非正式候选存储上验证 DeerMem 提取、去重、整合能否低侵入复用。
+- 轻量 Context Builder 与 Specialist 隔离；默认 MemoryMiddleware 对正式库的自动写入/读回和隐藏注入隔离；DeerMem 提取、去重、整合的复用已于 2026-12-25 定为不接入，走轻量回退。
 - 结构化 AgentArtifact 经 MIS 校验后幂等写入 Project Service；异常、重复回调和部分失败不会丢失或重复业务记录。
 - MIS REST / SSE 契约和 React 最小接入；A4 提问、持久暂停、进程重启后的回答与恢复。
 - PostgreSQL Checkpoint 在独立 schema 中恢复运行，不将运行状态变成业务主数据。

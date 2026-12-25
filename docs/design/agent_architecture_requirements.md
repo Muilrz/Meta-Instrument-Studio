@@ -3,6 +3,7 @@
 - 状态：持续更新
 - 创建：2026-11-06
 - 更新：
+  - 2026-12-25：负责人委托按 P2 源码评估处理，A11、A12 中“优先复用 DeerMem”改为不接入，候选提取和关系判断由 MIS 轻量实现；其他内容不变。依据见 [P2 DeerMem 评估](../spike/P2_deermem_reuse.md)。
   - 2026-12-15：负责人确认新增 A12：跨项目知识以人工精选的外部资料（行业标准、期刊论文、厂商技术资料、优质技术博客）和实验室文档为主，项目经验为补充；A2 晋升与人工审核保留，C2 综合评分、评分成熟度和自动生命周期推迟启用，V1 只做有效性保护、人工管理和使用事件记录；自进化以 A6/A8 离线 harness 改进为主线；原生记忆路线维持 A11，不直接启用、不复刻。同步修订 A1、A2、C2。
   - 2026-11-08：细化 A11/B1，DeerFlow 原生 Context 直接复用、DeerMem 候选抽取去重整合优先受控复用；MIS 保留项目事实、人工晋升与 C2 治理。P2 验证后再绑定，不扩大 P1。
   - 2026-11-08：A9–A11 正式确认 DeerFlow Backend、MIS 自研 React UI / Backend、Context / Memory 接口边界；依据 ADR-0002 增加内部架构设计入口，保留 A1–A8、C1、C2。
@@ -160,8 +161,8 @@
 ### A11 Context、Memory 与 Evolution 接口边界（2026-11-08 确认）
 
 - MIS Context Builder 收敛为轻量 Business Context Assembler：按项目/角色授权选择 Brief、需求、Evidence 与已审核记忆引用；DeerFlow 原生 SubAgent 隔离、摘要压缩、文件卸载和 Middleware 承担通用 Context 运行管理，不另建压缩引擎。
-- MIS Memory Service 的三层边界不变：项目事实通过 Project Service，跨项目知识/经验遵循 A1/A2/C2，工作记忆由 Runtime Checkpoint 管理。DeerMem 事实抽取、近重复检测、可选整合和检索是**优先复用候选**，须在 P2 验证可否无正式库写入地独立使用。
-- 原生 MemoryMiddleware 对正式记忆的自动写入/读回和隐藏注入先禁用或隔离，但这不等于废弃 DeerMem 通用算法；所有候选按 A2 触发/审核，原生 staleness 不取代 C2。
+- MIS Memory Service 的三层边界不变：项目事实通过 Project Service，跨项目知识/经验遵循 A1/A2/C2，工作记忆由 Runtime Checkpoint 管理。DeerMem 的事实抽取、近重复检测、整合和检索**不接入**，由 MIS 轻量实现（2026-12-25 按 P2 评估修订；原为优先复用候选）。
+- 原生 MemoryMiddleware 对正式记忆的自动写入/读回和隐藏注入禁用或隔离；所有候选按 A2 触发/审核，原生 staleness 不取代 C2。
 - 记忆被召回、选中、注入、实际应用及结果通过 C2 结构化事件区分；经验只能作为待查证线索，未经 P5 人工审核不得对 Agent 可见。
 - MIS Evolution Service 负责 Trace / 错误整理、经验候选、考题与改进草案；按 A6/A8 离线回归、人工批准后发布，禁止运行中自行修改 Prompt、Skill、评分权重或阈值。
 - 以上是后续实现边界，不扩大 P1 核心数据契约范围；P2 先以固定样例/模拟服务验证接入，C1/C2 的正式落地仍按原阶段安排。
@@ -183,7 +184,7 @@
 4. **原生记忆路线维持 A11 和 ADR-0002。** 负责人考虑过两种替代方案，均不采用：
    - 直接启用 DeerFlow 原生 MemoryMiddleware 作为正式记忆：原生作用域没有 MIS `project_id`，会串项目；默认存储在 PostgreSQL 之外，形成第二份权威数据；隐藏注入使同一考题前后输入不同，回归结果不可比较。
    - 复刻原生记忆再自行扩展：等于长期维护一份 fork，DeerFlow 升级时还要同步，收益不比直接调用高。
-   - 继续优先调用 DeerMem 的抽取、去重、整合能力，结果写入 MIS `knowledge`，由 Context Builder 显式注入并记入 Trace。
+   - 候选经验的抽取、关系判断由 MIS 轻量实现（2026-12-25 修订，原为优先调用 DeerMem），结果写入 MIS `knowledge`，由 Context Builder 显式注入并记入 Trace。
 
 ---
 

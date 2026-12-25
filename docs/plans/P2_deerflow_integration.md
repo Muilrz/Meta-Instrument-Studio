@@ -6,6 +6,7 @@
 - 更新：2026-12-16，按 P2-0F 后的实际证据补逐项状态、剩余工作和执行顺序；评测集 M1 列为 P2 期间的并行任务（A12、开发计划 0.5）；记录负责人决定将进行中的分支同步到 `main`
 - 更新：2026-12-17，记录公司电脑预开发结果：最小 BFF REST / SSE、事件日志、`build_context`、C1 适配路径、React 验证页和评测集 M1 工具；均未接真实 Runtime 验证，状态相应改为部分通过
 - 更新：2026-12-25，更正“公司电脑能做的部分已全部完成”的说法，补记当天完成的 6 项（Spike 第 27 节），并调整个人电脑上的步骤
+- 更新：2026-12-25，DeerMem 定为不接入（ADR-0002 修订），任务 4 完成；事件合并和重启恢复两个已知问题已处理（Spike 第 27.5 节）
 - 依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[开发计划](development_plan.md)
 - 本文用于 P2 任务安排和阶段交接；每项结论的原始证据以 [Spike 报告](../spike/P2_deerflow_integration.md) 及其专项报告为准。
 
@@ -30,7 +31,7 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 | 1 | 固定 DeerFlow Backend 版本，验证不依赖上游前端即可独立调用 | 🟡 | 独立调用、版本与镜像固定已通过（Spike 第 19、24 节）；锁定依赖的[许可证已登记](../spike/P2_license_inventory.md)；剩镜像系统包的 SBOM |
 | 2 | MIS Adapter 的 ID 映射、状态和事件契约；配置 Copilot 与三个 Specialist | 🟡 | 四 Agent 配置、ID 映射持久化已通过（第 20–22 节）；MIS 事件契约与重连游标已实现（第 26 节），并按固定版源码修正（第 27.1 节）；真实 Gateway 待联调 |
 | 3 | 原生子 Agent 隔离、Summarization、文件卸载；MIS Context Builder 只组装业务 Brief；压缩后硬约束 / Evidence ID 保真 | 🟡 | Brief 角色隔离在 P2-0F 中有 CANARY 证据；`build_context` 与保真检查已实现并离线测试（第 26 节），并已接入提交路径（第 27.2 节）；开启原生 Summarization 的真实压缩保真未验证 |
-| 4 | 默认 MemoryMiddleware 隔离；DeerMem 抽取、去重、可选整合的候选复用 | 🟡 | 隔离已通过（[Memory 专项](../spike/P2_memory_isolation.md)）；DeerMem [结论草案](../spike/P2_deermem_reuse.md)建议走轻量回退，待负责人决定，P3 候选生成前必须明确 |
+| 4 | 默认 MemoryMiddleware 隔离；DeerMem 抽取、去重、可选整合的候选复用 | ✅ | 隔离已通过（[Memory 专项](../spike/P2_memory_isolation.md)）；DeerMem [已决定不接入](../spike/P2_deermem_reuse.md)，走轻量回退，P3 实现；依据是源码评估，没有做真实模型实测 |
 | 5 | Artifact 经 P1 模型、Evidence、规则校验后幂等写入；重放、部分失败与预算 | ✅ | 第 23.3、24.3 节；预算为 Spike 级 Guard，不是正式多进程预算治理 |
 | 6 | PostgreSQL runtime Checkpoint、A4 提问、回答 Evidence、重启恢复与重复恢复防护 | ✅ | 第 20.2、21.4、22 节及 [Checkpoint 专项](../spike/P2_checkpoint_recovery.md) |
 | 7 | Docker Sandbox 文件、网络、资源隔离及取消清理 | 🟡 | 容器 Sandbox 可运行并按生命周期回收（第 24 节）；剩不同 Specialist 之间的隔离实测、网络 / 资源负例、取消清理，以及火绒告警复核 |
@@ -56,14 +57,15 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 | `build_context` 接入提交路径 | 3 | `9dec3dc` |
 | Gateway 侧 LLM / Tool 记录并入运行 Trace | 9 | `1ed02b2` |
 | 锁定依赖许可证登记 | 1 | `29a5c61` |
-| DeerMem 复用或回退结论草案 | 4 | `61c305a` |
+| DeerMem 复用或回退结论 | 4 | `61c305a`，决定见 ADR-0002 |
 | 第二个任务包草案、19 道 T05 / T08 题 | 并行（A12） | `e2211b1` |
+| 合并回答片段；BFF 重启后恢复角色和 A4 恢复段 | 2、8、9 | `b87c479` |
 
 以上结论都属于“未接真实 Runtime 验证”。演示模式（`MIS_BFF_MODE=demo`）只证明 MIS 侧契约和页面，不是 Runtime 证据。
 
 ### 个人电脑（需要 Docker），按顺序
 
-1. **BFF 接真实 Gateway**：在目标库安装 `docs/spike/sql/task_run_mapping.sql` 和 `run_events.sql`（需负责人批准），用 `MIS_BFF_MODE=deerflow` 跑固定场景；核对 DeerFlow `messages` / `custom` 事件的真实形状与 `normalize_runtime_event` 是否一致，注意 Spike 第 27.4 节列出的两个已知问题，验证断线重连、A4 回答恢复和取消。
+1. **BFF 接真实 Gateway**：在目标库安装 `docs/spike/sql/task_run_mapping.sql` 和 `run_events.sql`（需负责人批准），用 `MIS_BFF_MODE=deerflow` 跑固定场景；核对 DeerFlow `messages` / `custom` 事件的真实形状与 `normalize_runtime_event` 是否一致，并按 Spike 第 27.5 节核对回答片段合并和 BFF 重启后的恢复，验证断线重连、A4 回答恢复和取消。
 2. **真实压缩保真**：开启原生 Summarization / 文件卸载，跑到触发压缩，用 `lost_facts` 检查 Checkpoint 是否保留全部固定事实。
 3. **Gateway 侧 C1**：按 Spike 第 27.3 节启用 `TraceMiddleware`，确认 Lead 和三个 Specialist 的调用都进入同一 `trace_id`，且内容已脱敏。
 4. **任务 7 剩余项**：同一规划中不同 Specialist 的 Sandbox 隔离、网络与资源负例、取消清理。
@@ -77,7 +79,7 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 
 ### P2 收尾
 
-- 负责人决定：DeerMem 是否走轻量回退（任务 4）；许可证登记中“需要留意”的项是否接受（任务 1）。
+- 负责人决定：许可证登记中“需要留意”的项是否接受（任务 1）。
 - 非开发事项：P1 负责人最终人工评审记录；火绒告警独立复核。
 - 八章 Agent 架构设计按验证结果定稿；补 ADR-0002 验证记录；写 `docs/reviews/P2_report.md`，届时把 Spike 报告合并进阶段报告并整理 `docs/spike/` 脚本。
 
@@ -87,7 +89,7 @@ P1 的 T1–T8 已完成实现和自动验收，代码已合并 `main`；负责�
 
 ## 验收与交付
 
-- 门槛与复现项以开发计划 P2 和 ADR-0002 为准，不将选型当作验收。DeerMem 可选能力不满足低侵入复用条件时输出回退方案，不直接等同于 Runtime 选型失败。
+- 门槛与复现项以开发计划 P2 和 ADR-0002 为准，不将选型当作验收。DeerMem 不接入不等同于 Runtime 选型失败。
 - 交付 `docs/spike/P2_deerflow_integration.md`：版本、环境、接口映射、测试、结果、缺口。
 - PostgreSQL 持久化、暂停恢复、结构化产物或 Sandbox 隔离失败时记录证据，按 ADR-0002 重新评估；不静默更换 Runtime。
 - 正式 Trace 存储与 Viewer 留 P3，真实数据源留 P4，C2 评分设施按 A12 推迟启用，正式 UI 与经验审核留 P5。

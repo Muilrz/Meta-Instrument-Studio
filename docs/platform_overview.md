@@ -143,7 +143,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 - **外部资料**：只存元数据（标题、标准号或 DOI、版本、链接、选入人和日期）、要点摘录和链接；全文仅限开放许可或已获授权。可作为 Evidence 来源，结论要对应到条款、段落或图表。
 - **经验 V1**：触发事件 → 候选 → 晋升池去重 → 人工审核 → 经验库；只做有效性（valid / contested / invalid）、人工修改和归档，使用事件只记录不计分。
 - **推迟启用**：C2 综合评分、评分成熟度、月度生命周期、Pin、分类有效期、评分历史。正式经验达到 50 条或 P7 评估时，由负责人决定是否启用。
-- **原生记忆**：DeerFlow 原生 MemoryMiddleware 关闭，不作正式记忆，也不复刻；现行决定是优先调用 DeerMem 的抽取和去重能力（[源码评估草案](spike/P2_deermem_reuse.md)建议改走轻量回退，待负责人决定），结果写入 `knowledge`，由 Context Builder 显式注入并记入 Trace。
+- **原生记忆**：DeerFlow 原生 MemoryMiddleware 关闭，不作正式记忆，也不复刻；它附带的抽取和去重模块 DeerMem 也不接入（[评估与决定](spike/P2_deermem_reuse.md)）。候选经验由 MIS 轻量实现（P3 提取，P4 判断关系），结果写入 `knowledge`，由 Context Builder 显式注入并记入 Trace。
 
 ## 7. Agent 效果怎么改进（A12 主线）
 
@@ -180,7 +180,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 | Backend 独立调用、版本锁定 | 🟡 | commit 与镜像 digest 已固定，根许可证 MIT；锁定依赖的许可证已登记；镜像系统包未登记 |
 | Copilot + 三个 Specialist 最小场景、并行 | ✅ | P2-0F 真实闭环；并行只证明约 3.9 秒模型调用重叠 |
 | 原生 Context 隔离、摘要与硬约束保真 | 🟡 | `build_context` 已接入提交路径并离线测试；真实压缩未验证（摘要功能目前关闭） |
-| 默认记忆隔离 / DeerMem 复用 | 🟡 | 隔离已做；DeerMem 结论草案建议走轻量回退，待负责人决定；本项可选 |
+| 默认记忆隔离 / DeerMem 复用 | ✅ | 隔离已做；DeerMem 已决定不接入，P3 由 MIS 轻量实现 |
 | Artifact 写入、幂等、部分失败 | ✅ | P2-0E、0F |
 | SSE + React 最小接入 | 🟡 | BFF、SSE 续传和 React 页已实现，演示模式走通，事件已按上游源码修正；未接真实 Gateway |
 | A4 暂停与恢复、重启 | ✅ | P2-0D 补验 |
@@ -196,7 +196,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 **公司电脑上已完成**（每阶段单独提交，证据见 Spike 报告[第 26 节](spike/P2_deerflow_integration.md#26-公司电脑预开发2026-12-17)和[第 27 节](spike/P2_deerflow_integration.md#27-公司电脑补充工作2026-12-25)；都未接真实 Runtime 验证）：
 
 - 2026-12-17：最小 BFF REST / SSE、事件日志、`build_context`、C1 适配路径、React 验证页、评测集 M1 工具与 54 道草稿题。
-- 2026-12-25：按上游源码修正事件处理，`build_context` 接入提交路径，Gateway 侧 Trace，锁定依赖许可证登记，DeerMem 结论草案，第二个任务包草案与 19 道题。
+- 2026-12-25：按上游源码修正事件处理，`build_context` 接入提交路径，Gateway 侧 Trace，锁定依赖许可证登记，DeerMem 定为不接入，第二个任务包草案与 19 道题，合并回答片段，BFF 重启后恢复角色和 A4 恢复段。
 
 本地试用演示模式（不连 DeerFlow，不调模型）：
 
@@ -218,7 +218,7 @@ npm --prefix frontend install; npm --prefix frontend run dev
 | 4 | Sandbox 隔离细项、网络 / 资源负例、取消清理 | Sandbox | 需要 |
 | 5 | 镜像系统包的 SBOM | 版本锁定 | 需要 |
 | 并行 | 评测集 M1：73 道题和新任务包由另一家模型交叉重做 + 人工审核；核对激光安全标准原文 | 不是门槛（A12 主线） | 不需要 |
-| 收尾 | 负责人决定 DeerMem 路线和许可证留意项、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告 | 全部 | 不需要 |
+| 收尾 | 负责人决定许可证留意项、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告 | 全部 | 不需要 |
 
 ## 11. 待处理事项
 
