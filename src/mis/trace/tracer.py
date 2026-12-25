@@ -46,7 +46,9 @@ SPAN_KINDS = (
     "artifact",
     "human",
 )
-PAYLOAD_ATTRS = ("mis.content_ref.input", "mis.content_ref.output")
+# ``system`` is separate so an unchanged prompt is stored once across calls.
+PAYLOAD_PARTS = ("system", "input", "output")
+PAYLOAD_ATTRS = tuple(f"mis.content_ref.{part}" for part in PAYLOAD_PARTS)
 _forced_trace_id: contextvars.ContextVar[int | None] = contextvars.ContextVar(
     "mis_forced_trace_id", default=None
 )
@@ -163,8 +165,8 @@ class MisTracer:
         return span
 
     def payload(self, span: Span, direction: str, content: Any) -> str:
-        if direction not in ("input", "output"):
-            raise ValueError("payload direction must be input or output")
+        if direction not in PAYLOAD_PARTS:
+            raise ValueError("payload direction must be system, input or output")
         ref = self.payloads.put(content)
         span.set_attribute(f"mis.content_ref.{direction}", ref)
         return ref

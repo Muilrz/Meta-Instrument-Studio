@@ -23,6 +23,7 @@ from mis.bff.event_log import EnginePostgresEventLog, InMemoryEventLog
 from mis.bff.runs import PumpManager, RunService
 from mis.context import TokenBudget, build_context
 from mis.project_service.db import ROOT
+from mis.trace.gateway import GatewaySpoolImporter
 from mis.trace.runs import RunTracer, TracingEventLog
 from mis.trace.tracer import MisTracer
 
@@ -108,7 +109,20 @@ def build_deerflow(config: dict[str, str]) -> FastAPI:
         reader_scope,
         observer=run_tracer,
     )
-    return create_app(service, PumpManager(service), BffSettings(mode="deerflow"), tracer=tracer)
+    collector = None
+    if config.get("MIS_TRACE_SPOOL_DIR"):
+        importer = GatewaySpoolImporter(tracer, config["MIS_TRACE_SPOOL_DIR"])
+
+        def collector(record):
+            importer.collect(record.scope, gateway.upstream_run_ids(record))
+
+    return create_app(
+        service,
+        PumpManager(service),
+        BffSettings(mode="deerflow"),
+        tracer=tracer,
+        trace_collector=collector,
+    )
 
 
 def build_app() -> FastAPI:

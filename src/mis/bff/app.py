@@ -75,6 +75,7 @@ def create_app(
     settings: BffSettings | None = None,
     *,
     tracer=None,
+    trace_collector=None,
 ) -> FastAPI:
     settings = settings or BffSettings()
     app = FastAPI(title="MIS BFF", version="0.1.0", docs_url=f"{API}/docs", redoc_url=None)
@@ -173,6 +174,9 @@ def create_app(
         record = service.gateway.lookup(project_id, run_id)
         if tracer is None:
             raise ApiError("not_found", 404, "Record not found")
+        # Gateway records attach to exported parent spans, so wait for the end.
+        if trace_collector is not None and service.is_terminal(project_id, run_id):
+            trace_collector(record)
         return {"run_id": run_id, "storage": "memory-spike", **tracer.export(record.trace_id)}
 
     @app.get(f"{API}/projects/{{project_id}}/runs/{{run_id}}/stream")

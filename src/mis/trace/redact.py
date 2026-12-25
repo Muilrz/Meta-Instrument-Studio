@@ -11,6 +11,8 @@ SECRET_KEYS = re.compile(
     r"passwd|cookie|set-cookie|x-csrf-token|credential)",
     re.IGNORECASE,
 )
+# Usage counters are not credentials; only numbers (or maps of them) are kept.
+COUNT_KEYS = re.compile(r"(_tokens|token_usage|_tokens?_details)$")
 PATTERNS = (
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"),
@@ -28,13 +30,16 @@ def _text(value: str) -> str:
     return PATTERNS[4].sub(lambda m: f"{m.group(1)}={MASK}", value)
 
 
+def _secret(key: Any, item: Any) -> bool:
+    if not isinstance(key, str) or not SECRET_KEYS.search(key):
+        return False
+    return not (COUNT_KEYS.search(key) and isinstance(item, int | float | dict))
+
+
 def redact(value: Any) -> Any:
     """Return a redacted copy: secret-named keys masked, secret-looking text masked."""
     if isinstance(value, dict):
-        return {
-            key: MASK if isinstance(key, str) and SECRET_KEYS.search(key) else redact(item)
-            for key, item in value.items()
-        }
+        return {key: MASK if _secret(key, item) else redact(item) for key, item in value.items()}
     if isinstance(value, list | tuple):
         return [redact(item) for item in value]
     if isinstance(value, str):

@@ -34,6 +34,11 @@ jobs:
         run: uv run python -m mis.schemas.export --check
       - name: Test
         run: uv run pytest
+      # DeerFlow extensions, against the LangChain versions locked by DeerFlow 58fc5bd
+      - name: Test Gateway middlewares
+        run: >-
+          uv run --isolated --with langchain==1.3.14 --with langchain-core==1.4.9
+          --with langgraph==1.2.9 pytest tests/test_native_middlewares.py
 
   frontend:
     runs-on: ubuntu-latest
