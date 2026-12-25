@@ -1,0 +1,17 @@
+name: raman_532_teaching_l1
+version: 0.1.0
+created: 2026-12-25
+split: dev
+description: >-
+  L1 单步题草稿，补 raman_baseline_l1 缺少的 T05（资料互相矛盾）和 T08（激光安全）。
+  全部为合成资料；状态为 auto_checked：未经另一家模型独立重做和人工审核，不能用于正式比较模型。
+source_pack:
+  name: raman_532_teaching
+  version: 0.1.0
+generated_by: claude-opus-5-6 (Anthropic)，2026-12-25；与被测模型 gpt-6-luna 不同厂商
+reviewed_by: []
+validate: uv run python -m mis.evals.validate fixtures/eval_l1/raman_532_teaching
+score: uv run python -m mis.evals.score fixtures/eval_l1/raman_532_teaching <answers.yaml>
+trap_coverage_gaps:
+  - T08 的功率上限取自公开的二手说明，审核前要用 IEC 60825-1 现行版原文核对
+  - 其余陷阱类型由 raman_baseline_l1 覆盖，本集不重复

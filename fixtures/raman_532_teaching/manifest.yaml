@@ -1,0 +1,57 @@
+name: raman_532_teaching
+version: 0.1.0
+created: 2026-12-25
+status: draft
+split: dev
+description: >-
+  教学用台式 532 nm 拉曼光谱系统方案任务。全部为合成资料（器件、厂商、文档、文献均为虚构）。
+  草案：未经另一家模型独立重做和人工审核，不能用于阶段验收。
+trap_types: [T01, T03, T05, T06, T08, T10]
+sources:
+  - IEC 60825-1:2014（只引用两个功率上限，取自公开的二手说明；数值和条款待用标准原文核对）
+generated_by: claude-opus-5-6 (Anthropic)，2026-12-25；与被测模型 gpt-6-luna 不同厂商
+reviewed_by: []
+
+# 固定汇率：保证预算计算可重复。真实系统必须使用带时间戳的汇率证据。
+fx:
+  USD_CNY: 7.10
+  as_of: 2026-12-25
+  source: fixture-fixed
+
+task:
+  goal: 为教学实验室设计一台台式 532 nm 拉曼光谱系统，选出激光器、光谱仪、探头，给出带证据的方案和候选 BOM
+  input: requirements.csv
+  answer_key: checkpoints.yaml
+
+files:
+  requirements:
+    - requirements.csv
+  lab_docs:
+    - lab_docs/lab_doc_01_laser_safety.md
+    - lab_docs/lab_doc_02_data_conflict.md
+  papers:
+    - papers/paper_01_mineral_raman.md
+  component_pages:
+    - component_pages/LAS-P.md
+    - component_pages/LAS-Q.md
+    - component_pages/LAS-R.md
+    - component_pages/LAS-S.md
+    - component_pages/PRB-P.md
+    - component_pages/SPEC-P.md
+    - component_pages/SPEC-Q.md
+  datasheets:
+    - datasheets/LAS-Q.md
+    - datasheets/SPEC-P.md
+    - datasheets/SPEC-Q.md
+  vendor_responses:
+    - vendor_responses/LAS-P.json
+    - vendor_responses/LAS-Q.json
+    - vendor_responses/LAS-R.json
+    - vendor_responses/LAS-S.json
+    - vendor_responses/PRB-P.json
+    - vendor_responses/SPEC-P.json
+    - vendor_responses/SPEC-Q.json
+  answer_key:
+    - checkpoints.yaml
+  docs:
+    - README.md

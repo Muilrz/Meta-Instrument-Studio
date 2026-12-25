@@ -277,6 +277,7 @@
                   "budget": "#/$defs/Budget",
                   "covers": "#/$defs/Covers",
                   "enum_match": "#/$defs/EnumMatch",
+                  "multi_source_compare": "#/$defs/MultiSourceCompare",
                   "raman_coverage": "#/$defs/RamanCoverage",
                   "raman_resolution": "#/$defs/RamanResolution",
                   "raman_shift": "#/$defs/RamanShift",
@@ -290,6 +291,9 @@
               "oneOf": [
                 {
                   "$ref": "#/$defs/UnitCompare"
+                },
+                {
+                  "$ref": "#/$defs/MultiSourceCompare"
                 },
                 {
                   "$ref": "#/$defs/UnitConvert"
@@ -467,6 +471,51 @@
         }
       },
       "title": "Material",
+      "type": "object"
+    },
+    "MultiSourceCompare": {
+      "additionalProperties": false,
+      "description": "Unresolved conflict: unknown unless every stated value gives the same verdict.",
+      "properties": {
+        "kind": {
+          "const": "multi_source_compare",
+          "title": "Kind",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "$ref": "#/$defs/SourcedValue"
+          },
+          "minItems": 2,
+          "title": "Values",
+          "type": "array"
+        },
+        "op": {
+          "enum": [
+            "ge",
+            "le"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        },
+        "threshold_unit": {
+          "minLength": 1,
+          "title": "Threshold Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "values",
+        "op",
+        "threshold",
+        "threshold_unit"
+      ],
+      "title": "MultiSourceCompare",
       "type": "object"
     },
     "Quote": {
@@ -681,6 +730,32 @@
         "ref"
       ],
       "title": "Source",
+      "type": "object"
+    },
+    "SourcedValue": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "value",
+        "unit"
+      ],
+      "title": "SourcedValue",
       "type": "object"
     },
     "TierPrice": {

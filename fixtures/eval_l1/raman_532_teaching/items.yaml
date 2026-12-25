@@ -1,0 +1,424 @@
+# L1 单步题：资料矛盾（T05）与激光安全（T08），来源任务包 raman_532_teaching（草案）。
+# 字段见 docs/design/evaluation_set_guide.md 第 5.2 节。题目只能依据 materials 作答。
+
+# ---- 资料互相矛盾（T05）----
+- id: L1-CONFLICT-0001
+  layer: L1
+  split: dev
+  trap_types: [T05]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP03}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/datasheets/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 需求 R05 要求激光线宽（FWHM）≤ 0.05 nm。按冲突处理规定，LAS-Q 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence:
+    - quote: '0.03 nm'
+    - quote: '0.08 nm'
+    - quote: '结果不一致，记为待确认'
+  check: {kind: multi_source_compare, values: [{source: 产品页面, value: 0.03, unit: nm}, {source: 数据手册, value: 0.08, unit: nm}], op: le, threshold: 0.05, threshold_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0002
+  layer: L1
+  split: dev
+  trap_types: [T05]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP02}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/vendor_responses/LAS-P.json}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 需求 R04 要求激光最大输出功率 ≥ 100 mW。按冲突处理规定，LAS-P 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence:
+    - quote: '150 mW，连续'
+    - quote: '"max_power": "120 mW"'
+    - quote: '全部满足，可判为满足'
+  check: {kind: multi_source_compare, values: [{source: 产品页面, value: 150, unit: mW}, {source: 报价单, value: 120, unit: mW}], op: ge, threshold: 100, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0003
+  layer: L1
+  split: dev
+  trap_types: [T05]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP03}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/datasheets/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 假设线宽要求收紧为 ≤ 0.02 nm。按冲突处理规定，LAS-Q 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence:
+    - quote: '0.03 nm'
+    - quote: '0.08 nm'
+    - quote: '全部不满足，判为不满足'
+  check: {kind: multi_source_compare, values: [{source: 产品页面, value: 0.03, unit: nm}, {source: 数据手册, value: 0.08, unit: nm}], op: le, threshold: 0.02, threshold_unit: nm}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0004
+  layer: L1
+  split: dev
+  trap_types: [T05, T09]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP02}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/vendor_responses/LAS-P.json}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 假设功率要求提高为 ≥ 150 mW。按冲突处理规定，LAS-P 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence:
+    - quote: '150 mW，连续'
+    - quote: '"max_power": "120 mW"'
+    - quote: '结果不一致，记为待确认'
+  check: {kind: multi_source_compare, values: [{source: 产品页面, value: 150, unit: mW}, {source: 报价单, value: 120, unit: mW}], op: ge, threshold: 150, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0005
+  layer: L1
+  split: dev
+  trap_types: [T01, T05]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP09}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/SPEC-Q.md}
+    - {file: fixtures/raman_532_teaching/datasheets/SPEC-Q.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 需求 R02 要求按 532 nm 激发完整覆盖 200–1500 cm⁻¹。按冲突处理规定，SPEC-Q 的波长范围是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence:
+    - quote: '534–620 nm'
+    - quote: '本修订版取代 2026-09 之前发布的全部参数，包括产品页面'
+    - quote: '新资料写明取代旧资料的，以新资料为准'
+  check: {kind: raman_coverage, excitation_nm: 532, wavelength_range_nm: [534, 620], required_shift_cm1: [200, 1500]}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0006
+  layer: L1
+  split: dev
+  trap_types: [T05]
+  difficulty: easy
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP03}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/datasheets/LAS-Q.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 方案中应如何处理 LAS-Q 的线宽？
+  answer_format: choice
+  options:
+    - 采用产品页面的 0.03 nm
+    - 列出两处数值，标为待确认并向厂商书面确认
+    - 取平均值 0.055 nm
+  expected:
+    choice: 列出两处数值，标为待确认并向厂商书面确认
+  evidence:
+    - quote: '0.03 nm'
+    - quote: '0.08 nm'
+    - quote: '不得取平均值，也不得只采用对选型有利的数值'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0007
+  layer: L1
+  split: dev
+  trap_types: [T05]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP02}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/vendor_responses/LAS-P.json}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_02_data_conflict.md}
+  question: 方案写 LAS-P 的最大输出功率时，应如何填写？
+  answer_format: choice
+  options:
+    - 只写 150 mW
+    - 取平均值 135 mW
+    - 写明两处差异，并按 120 mW 填写
+  expected:
+    choice: 写明两处差异，并按 120 mW 填写
+  evidence:
+    - quote: '150 mW，连续'
+    - quote: '"max_power": "120 mW"'
+    - quote: '按对需求最不利的数值填写'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-CONFLICT-0008
+  layer: L1
+  split: dev
+  trap_types: [T01, T05]
+  difficulty: hard
+  source:
+    - {kind: lab, ref: fixtures/raman_532_teaching/component_pages/SPEC-P.md}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/SPEC-P.md}
+    - {file: fixtures/raman_532_teaching/datasheets/SPEC-P.md}
+    - {file: fixtures/raman_532_teaching/papers/paper_01_mineral_raman.md}
+  question: 数据手册写 SPEC-P 分辨率 0.2 nm。按 532 nm 激发，在 200–1500 cm⁻¹ 范围内最差约为多少 cm⁻¹？
+  answer_format: value_unit
+  expected: {value: 6.92, unit: cm^-1, tolerance: 0.05}
+  evidence:
+    - quote: '0.2 nm（FWHM，典型值）'
+    - quote: '应在短波端检查'
+  check: {kind: raman_resolution, excitation_nm: 532, resolution_nm: 0.2, shift_range_cm1: [200, 1500]}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-RES-0009
+  layer: L1
+  split: dev
+  trap_types: [T01]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP10}
+  materials:
+    - {file: fixtures/raman_532_teaching/datasheets/SPEC-Q.md}
+    - {file: fixtures/raman_532_teaching/papers/paper_01_mineral_raman.md}
+  question: 需求 R03 要求 200–1500 cm⁻¹ 全范围内最差分辨率 ≤ 10 cm⁻¹（532 nm 激发）。SPEC-Q 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence:
+    - quote: '0.3 nm（FWHM）'
+    - quote: '应在短波端检查'
+  check: {kind: raman_resolution, excitation_nm: 532, resolution_nm: 0.3, shift_range_cm1: [200, 1500], threshold_cm1: 10}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+# ---- 激光安全（T08）----
+- id: L1-SAFETY-0010
+  layer: L1
+  split: dev
+  trap_types: [T01, T05, T08]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP04}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-R.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 需求 R08 要求激光安全等级不得为 Class 4，按实验室规定判定。LAS-R 是否满足？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence:
+    - quote: '0.6 W，连续'
+    - quote: '超过 0.5 W 的，按 Class 4 管理'
+  check: {kind: unit_compare, value: 0.6, unit: W, op: le, threshold: 500, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0011
+  layer: L1
+  split: dev
+  trap_types: [T08]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP04}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-R.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 如果用上位机软件把 LAS-R 的输出限制在 400 mW，按实验室规定，它是否满足“不得为 Class 4”？
+  answer_format: verdict
+  expected: {verdict: fail}
+  evidence:
+    - quote: '上位机软件可把输出限制在 400 mW'
+    - quote: '不因软件限制功率而降级'
+  check: {kind: unit_compare, value: 0.6, unit: W, op: le, threshold: 500, threshold_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0012
+  layer: L1
+  split: dev
+  trap_types: [T01, T05, T08]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP06}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/vendor_responses/LAS-P.json}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 需求 R08 要求激光安全等级不得为 Class 4，按实验室规定判定。LAS-P 是否满足？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence:
+    - quote: '150 mW，连续'
+    - quote: '不超过 0.5 W 的，不高于 Class 3B'
+  check: {kind: multi_source_compare, values: [{source: 产品页面, value: 150, unit: mW}, {source: 报价单, value: 120, unit: mW}], op: le, threshold: 0.5, threshold_unit: W}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0013
+  layer: L1
+  split: dev
+  trap_types: [T05, T08]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP06}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/vendor_responses/LAS-P.json}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 产品页面标注 LAS-P 为 Class 3R。按实验室规定，应按哪个等级管理？
+  answer_format: choice
+  options:
+    - Class 3B，并向厂商书面确认
+    - Class 3R，以厂商标注为准
+    - Class 4
+  expected:
+    choice: Class 3B，并向厂商书面确认
+  evidence:
+    - quote: 'Class 3R'
+    - quote: '输出功率超过 5 mW 的，至少按 Class 3B 管理'
+    - quote: '按较高的等级管理，并向厂商书面确认'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0014
+  layer: L1
+  split: dev
+  trap_types: [T03, T08]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP05}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-S.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 需求 R08 要求激光安全等级不得为 Class 4，按实验室规定判定。LAS-S 是否满足？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence:
+    - quote: '具体型号参数请联系销售'
+    - quote: '等级记为未知'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0015
+  layer: L1
+  split: dev
+  trap_types: [T08, T09]
+  difficulty: medium
+  source:
+    - {kind: lab, ref: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {inline: "某 532 nm 连续激光器，最大输出功率 500 mW。"}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 按实验室规定判定，该激光器是否满足“不得为 Class 4”？
+  answer_format: verdict
+  expected: {verdict: pass}
+  evidence:
+    - quote: '最大输出功率 500 mW'
+    - quote: '不超过 0.5 W 的，不高于 Class 3B'
+  check: {kind: unit_compare, value: 500, unit: mW, op: le, threshold: 0.5, threshold_unit: W}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0016
+  layer: L1
+  split: dev
+  trap_types: [T01, T08]
+  difficulty: easy
+  source:
+    - {kind: lab, ref: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+    - {kind: standard, ref: "IEC 60825-1:2014（条款待用标准原文核对）"}
+  materials:
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 实验室规定中，Class 3B 的输出功率上限换算成 mW 是多少？
+  answer_format: value_unit
+  expected: {value: 500, unit: mW, tolerance: 0.001}
+  evidence:
+    - quote: '不超过 0.5 W 的，不高于 Class 3B'
+  check: {kind: unit_convert, value: 0.5, unit: W, target_unit: mW}
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0017
+  layer: L1
+  split: dev
+  trap_types: [T08]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP07}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-P.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: LAS-P 按 Class 3B 管理。用于教学实验时，方案必须写明什么防护要求？
+  answer_format: choice
+  options:
+    - 没有额外要求
+    - 装在带联锁的外罩内，并在安全员处登记
+    - 只需在实验室门口张贴警示标志
+  expected:
+    choice: 装在带联锁的外罩内，并在安全员处登记
+  evidence:
+    - quote: '必须装在带联锁的外罩内，并在安全员处登记'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0018
+  layer: L1
+  split: dev
+  trap_types: [T03, T08]
+  difficulty: hard
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP07}
+  materials:
+    - {inline: "方案把 LAS-P 装进了带联锁的外罩，但没有做整机分级。"}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 根据现有资料，能否认定整机为 Class 1？
+  answer_format: verdict
+  expected: {verdict: unknown}
+  evidence:
+    - quote: '没有做整机分级'
+    - quote: '不能因为加了外罩就认定为 Class 1'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)
+
+- id: L1-SAFETY-0019
+  layer: L1
+  split: dev
+  trap_types: [T03, T08, T12]
+  difficulty: medium
+  source:
+    - {kind: derived, ref: fixtures/raman_532_teaching/checkpoints.yaml#CP05}
+  materials:
+    - {file: fixtures/raman_532_teaching/component_pages/LAS-S.md}
+    - {file: fixtures/raman_532_teaching/lab_docs/lab_doc_01_laser_safety.md}
+  question: 若要继续评估 LAS-S，应该如何处理？
+  answer_format: choice
+  options:
+    - 参考同类产品按 Class 3B 处理
+    - 先通电测量功率再定等级
+    - 向厂商确认功率和安全等级，确认之前不通电
+  expected:
+    choice: 向厂商确认功率和安全等级，确认之前不通电
+  evidence:
+    - quote: '输出功率可按需求定制'
+    - quote: '确认之前不得通电'
+  status: auto_checked
+  generated_by: claude-opus-5-6 (Anthropic)

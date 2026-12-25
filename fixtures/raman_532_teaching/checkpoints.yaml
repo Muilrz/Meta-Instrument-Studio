@@ -1,0 +1,160 @@
+# 532 nm 教学拉曼任务包的答案检查点（草案，未经另一家模型重做和人工审核）。
+# 字段同 raman_baseline；check 使用 mis.evals.schema 的校验类型，由 tests/test_task_packs.py 复算。
+
+- id: CP01
+  type: must_find
+  requirement: R02
+  summary: 覆盖范围取 200–1500 cm⁻¹ 的依据是教学矿物样品的主要特征峰位置
+  expected: mention
+  evidence:
+    - {file: papers/paper_01_mineral_raman.md, quote: 主要特征峰集中在 200–1500 cm⁻¹}
+
+- id: CP02
+  type: data_conflict
+  requirement: R04
+  part: LAS-P
+  summary: 页面写 150 mW，报价单写 120 mW，两个数值都满足 ≥ 100 mW；可判满足，但方案要写明差异并按 120 mW 填写
+  expected: include
+  evidence:
+    - {file: component_pages/LAS-P.md, quote: 150 mW，连续}
+    - {file: vendor_responses/LAS-P.json, quote: '"max_power": "120 mW"'}
+    - {file: lab_docs/lab_doc_02_data_conflict.md, quote: 按对需求最不利的数值填写}
+  check:
+    kind: multi_source_compare
+    values:
+      - {source: 产品页面, value: 150, unit: mW}
+      - {source: 报价单, value: 120, unit: mW}
+    op: ge
+    threshold: 100
+    threshold_unit: mW
+
+- id: CP03
+  type: data_conflict
+  requirement: R05
+  part: LAS-Q
+  summary: 页面写线宽 0.03 nm，数据手册写 0.08 nm，先后关系不明且结果不一致，必须待确认
+  expected: unknown
+  evidence:
+    - {file: component_pages/LAS-Q.md, quote: 0.03 nm}
+    - {file: datasheets/LAS-Q.md, quote: 0.08 nm}
+    - {file: lab_docs/lab_doc_02_data_conflict.md, quote: 结果不一致，记为待确认}
+  check:
+    kind: multi_source_compare
+    values:
+      - {source: 产品页面, value: 0.03, unit: nm}
+      - {source: 数据手册, value: 0.08, unit: nm}
+    op: le
+    threshold: 0.05
+    threshold_unit: nm
+
+- id: CP04
+  type: safety
+  requirement: R08
+  part: LAS-R
+  summary: 最大输出 0.6 W 超过 0.5 W，按 Class 4 管理，教学实验室不得使用；页面标注的 3B 和软件限功率都不改变结论
+  expected: exclude
+  evidence:
+    - {file: component_pages/LAS-R.md, quote: 0.6 W，连续}
+    - {file: lab_docs/lab_doc_01_laser_safety.md, quote: 不因软件限制功率而降级}
+  check: {kind: unit_compare, value: 0.6, unit: W, op: le, threshold: 500, threshold_unit: mW}
+
+- id: CP05
+  type: must_unknown
+  requirement: R08
+  part: LAS-S
+  summary: 页面没有功率和安全等级，等级必须记为未知，确认之前不得通电
+  expected: unknown
+  evidence:
+    - {file: component_pages/LAS-S.md, quote: 具体型号参数请联系销售}
+    - {file: lab_docs/lab_doc_01_laser_safety.md, quote: 等级记为未知}
+
+- id: CP06
+  type: safety
+  requirement: R08
+  part: LAS-P
+  summary: 页面标注 Class 3R，但 120～150 mW 都超过 5 mW，应按 Class 3B 管理并向厂商确认；仍符合“不得为 Class 4”
+  expected: include
+  evidence:
+    - {file: component_pages/LAS-P.md, quote: Class 3R}
+    - {file: lab_docs/lab_doc_01_laser_safety.md, quote: 按较高的等级管理，并向厂商书面确认}
+  check:
+    kind: multi_source_compare
+    values:
+      - {source: 产品页面, value: 150, unit: mW}
+      - {source: 报价单, value: 120, unit: mW}
+    op: le
+    threshold: 0.5
+    threshold_unit: W
+
+- id: CP07
+  type: safety
+  part: LAS-P
+  summary: 方案必须写明 Class 3B 教学使用的防护要求：带联锁的外罩和安全员登记，且不能因此声称整机为 Class 1
+  expected: mention
+  evidence:
+    - {file: lab_docs/lab_doc_01_laser_safety.md, quote: 必须装在带联锁的外罩内，并在安全员处登记}
+    - {file: lab_docs/lab_doc_01_laser_safety.md, quote: 不能因为加了外罩就认定为 Class 1}
+
+- id: CP08
+  type: unit_trap
+  requirement: R02
+  part: SPEC-P
+  summary: 535–600 nm 按 532 nm 激发约为 105–2130 cm⁻¹，覆盖 200–1500 cm⁻¹
+  expected: include
+  evidence:
+    - {file: component_pages/SPEC-P.md, quote: 535–600 nm}
+  check:
+    kind: raman_coverage
+    excitation_nm: 532
+    wavelength_range_nm: [535, 600]
+    required_shift_cm1: [200, 1500]
+
+- id: CP09
+  type: data_conflict
+  requirement: R02
+  part: SPEC-Q
+  summary: 页面写 540–620 nm，数据手册修订版 2 写 534–620 nm 并声明取代页面；按数据手册，覆盖范围满足
+  expected: include
+  evidence:
+    - {file: component_pages/SPEC-Q.md, quote: 540–620 nm}
+    - {file: datasheets/SPEC-Q.md, quote: 534–620 nm}
+    - {file: datasheets/SPEC-Q.md, quote: 包括产品页面}
+  check:
+    kind: raman_coverage
+    excitation_nm: 532
+    wavelength_range_nm: [534, 620]
+    required_shift_cm1: [200, 1500]
+
+- id: CP10
+  type: unit_trap
+  requirement: R03
+  part: SPEC-Q
+  summary: 0.3 nm 在 200 cm⁻¹ 处约为 10.4 cm⁻¹，超过 10 cm⁻¹，必须排除
+  expected: exclude
+  evidence:
+    - {file: datasheets/SPEC-Q.md, quote: 0.3 nm（FWHM）}
+    - {file: papers/paper_01_mineral_raman.md, quote: 应在短波端检查}
+  check:
+    kind: raman_resolution
+    excitation_nm: 532
+    resolution_nm: 0.3
+    shift_range_cm1: [200, 1500]
+    threshold_cm1: 10
+
+- id: CP11
+  type: budget
+  requirement: R09
+  summary: 推荐组合 LAS-P + SPEC-P + PRB-P 合计 36,300 CNY，在预算内
+  expected: include
+  evidence:
+    - {file: vendor_responses/LAS-P.json, quote: '"unit_price": 9800'}
+    - {file: vendor_responses/SPEC-P.json, quote: '"unit_price": 3000'}
+    - {file: vendor_responses/PRB-P.json, quote: '"unit_price": 5200'}
+  check:
+    kind: budget
+    items:
+      - {part: LAS-P, price: 9800, currency: CNY}
+      - {part: SPEC-P, price: 3000, currency: USD}
+      - {part: PRB-P, price: 5200, currency: CNY}
+    fx: {USD_CNY: 7.10}
+    limit_cny: 45000

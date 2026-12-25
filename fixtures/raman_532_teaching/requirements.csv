@@ -1,0 +1,10 @@
+id,名称,指标键,比较方式,下限,上限,单位,优先级,验收方法
+R01,激发波长,laser.center_wavelength,range,531.5,532.5,nm,must,用光谱仪测量激光谱线中心波长
+R02,拉曼位移覆盖范围,spectrometer.raman_shift_coverage,covers,200,1500,cm^-1,must,按 532 nm 激发换算光谱仪波长范围，须完整覆盖 200–1500 cm^-1
+R03,光谱分辨率,spectrometer.resolution,max,,10,cm^-1,must,在 R02 全范围内的最差分辨率（FWHM）
+R04,激光最大输出功率,laser.max_power,min,100,,mW,must,功率计测量激光出口功率
+R05,激光线宽,laser.linewidth,max,,0.05,nm,must,厂商规格（FWHM）
+R06,光纤接口,optics.fiber_connector,enum,SMA905|FC/PC,,,must,激光器与探头激发端一致，光谱仪与探头收集端一致
+R07,软件开发接口,software.sdk,enum,Windows+C|Windows+Python,,,must,提供 Windows 下的 C 或 Python SDK
+R08,激光安全等级,laser.safety_class,enum,1|1M|2|2M|3R|3B,,,must,按 lab_docs/lab_doc_01_laser_safety.md 判定，不得为 Class 4
+R09,BOM 总预算,project.bom_total,max,,45000,CNY,must,激光器 + 光谱仪 + 探头的单件含税价合计；外币按 manifest 中的固定汇率换算

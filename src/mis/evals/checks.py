@@ -8,6 +8,7 @@ from mis.evals.schema import (
     Budget,
     Covers,
     EnumMatch,
+    MultiSourceCompare,
     RamanCoverage,
     RamanResolution,
     RamanShift,
@@ -30,11 +31,20 @@ def _verdict(ok: bool) -> str:
     return "pass" if ok else "fail"
 
 
+def _meets(value: float, op: str, threshold: float) -> bool:
+    return value >= threshold if op == "ge" else value <= threshold
+
+
 def evaluate_check(check) -> CheckOutcome:
     if isinstance(check, UnitCompare):
         value = convert(check.value, check.unit, check.threshold_unit)
-        ok = value >= check.threshold if check.op == "ge" else value <= check.threshold
-        return CheckOutcome(_verdict(ok), value)
+        return CheckOutcome(_verdict(_meets(value, check.op, check.threshold)), value)
+    if isinstance(check, MultiSourceCompare):
+        results = {
+            _meets(convert(v.value, v.unit, check.threshold_unit), check.op, check.threshold)
+            for v in check.values
+        }
+        return CheckOutcome(_verdict(results.pop()) if len(results) == 1 else "unknown")
     if isinstance(check, UnitConvert):
         return CheckOutcome(value=convert(check.value, check.unit, check.target_unit))
     if isinstance(check, RangeWithin):

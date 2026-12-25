@@ -1,0 +1,18 @@
+{
+  "_note": "合成的模拟厂商响应，用于 MIS 任务包测试；null 表示厂商未提供该字段",
+  "part_id": "LAS-Q",
+  "vendor": "Vendor Epsilon Laser（虚构）",
+  "currency": "CNY",
+  "price_tiers": [
+    {
+      "min_qty": 1,
+      "unit_price": 8500
+    }
+  ],
+  "stock": 3,
+  "lead_time_days": 14,
+  "quote_valid_until": "2027-03-31",
+  "region": "CN",
+  "tax_included": true,
+  "retrieved_at": "2026-12-21T09:00:00+08:00"
+}

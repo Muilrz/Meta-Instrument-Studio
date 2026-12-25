@@ -56,6 +56,22 @@ class UnitCompare(Model):
     threshold_unit: Text
 
 
+class SourcedValue(Model):
+    source: Text
+    value: float
+    unit: Text
+
+
+class MultiSourceCompare(Model):
+    """Unresolved conflict: unknown unless every stated value gives the same verdict."""
+
+    kind: Literal["multi_source_compare"]
+    values: tuple[SourcedValue, ...] = Field(min_length=2)
+    op: Literal["ge", "le"]
+    threshold: float
+    threshold_unit: Text
+
+
 class UnitConvert(Model):
     kind: Literal["unit_convert"]
     value: float
@@ -139,6 +155,7 @@ class TierPrice(Model):
 
 Check = Annotated[
     UnitCompare
+    | MultiSourceCompare
     | UnitConvert
     | RangeWithin
     | Covers

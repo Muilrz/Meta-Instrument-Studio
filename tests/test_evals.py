@@ -8,12 +8,13 @@ import yaml
 from pydantic import ValidationError
 
 from mis.evals.checks import evaluate_check
-from mis.evals.schema import EvalItem, TierPrice
+from mis.evals.schema import EvalItem, MultiSourceCompare, TierPrice
 from mis.evals.score import score
 from mis.evals.validate import load_set, validate
 from mis.project_service.db import ROOT
 
 SET_DIR = ROOT / "fixtures/eval_l1/raman_baseline"
+CONFLICT_SET_DIR = ROOT / "fixtures/eval_l1/raman_532_teaching"
 
 
 def perfect_answers(eval_set):
@@ -149,3 +150,36 @@ def test_severity_rules():
 def test_tier_price_below_first_tier_is_rejected():
     with pytest.raises(ValueError):
         evaluate_check(TierPrice(kind="tier_price", tiers=((2, 10.0),), qty=1))
+
+
+def test_conflict_and_safety_set_fills_the_pilot_gaps():
+    assert validate(CONFLICT_SET_DIR) == []
+    eval_set = load_set(CONFLICT_SET_DIR)
+    traps = [t for i in eval_set.items for t in i.trap_types]
+    assert traps.count("T05") >= 8 and traps.count("T08") >= 8
+    assert {i.status for i in eval_set.items} == {"auto_checked"}
+    assert {i.expected.verdict for i in eval_set.items} >= {"pass", "fail", "unknown"}
+    # The right option must not always sit in the same place.
+    places = {i.options.index(i.expected.choice) for i in eval_set.items if i.options}
+    assert len(places) == 3
+    report = score(eval_set, perfect_answers(eval_set))
+    assert report["overall"]["rate"] == 1.0
+
+
+@pytest.mark.parametrize(
+    ("values", "verdict"),
+    [
+        ([(150, "mW"), (0.12, "W")], "pass"),
+        ([(90, "mW"), (0.08, "W")], "fail"),
+        ([(100, "mW"), (0.08, "W")], "unknown"),
+    ],
+)
+def test_conflicting_sources_decide_only_when_they_agree(values, verdict):
+    check = MultiSourceCompare(
+        kind="multi_source_compare",
+        values=[{"source": f"s{n}", "value": v, "unit": u} for n, (v, u) in enumerate(values)],
+        op="ge",
+        threshold=100,
+        threshold_unit="mW",
+    )
+    assert evaluate_check(check).verdict == verdict
