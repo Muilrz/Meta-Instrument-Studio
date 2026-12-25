@@ -1,4 +1,4 @@
-# MetaInstrumentStudio 开发计划（v0.3.2）
+# MetaInstrumentStudio 开发计划（v0.4.0）
 
 - 状态：草案，待评审
 - 日期：2026-11-05
@@ -17,6 +17,7 @@
   - v0.3.0（2026-12-15）：按负责人确认的需求清单 A12 调整 P4/P5/P7：知识库以精选外部资料和实验室文档为主，P4 增加外部资料入库；C2 评分、成熟度、自动生命周期推迟启用，P4/P5 只做有效性保护、人工管理和使用事件记录，P7 评估是否启用评分；自进化以评测驱动的离线 harness 改进为主线
   - v0.3.1（2026-12-16）：评测集落到阶段——M1 为 P2 期间并行任务，M2 与回归基线列入 P3 范围和验收；P2 补执行记录并勾选已有证据的验收项；更新 D2、D4 状态
   - v0.3.2（2026-12-25）：按 ADR-0002 修订，DeerMem 不接入，候选经验由 MIS 轻量实现（P3 提取，P4 关系判断）；相应改写 P2 任务与验收项、P3 和 P4 范围
+  - v0.4.0（2026-12-25）：按需求清单 A13，明确三个专家的分工；P4 增加课题组论文导入、类 LLM Wiki 知识库和定期文献追踪，P5 增加对应页面和查询入口；新增 D11、D12。设计见 [三个专家的分工与知识库沉淀](../design/specialists_and_knowledge.md)
 - 依据：
   - [`docs/architecture.md`](../architecture.md)：目标架构
   - [`docs/research/MIS_Open_Source_Baseline_Research_2026-11-01.md`](../research/MIS_Open_Source_Baseline_Research_2026-11-01.md)：开源 baseline 选型调研
@@ -77,7 +78,7 @@ P0 建立一个固定的 **Raman 仪器方案任务包**，作为后续所有阶
 | Agent 运行状态（进度、断点、消息） | P2/P3 | PostgreSQL，独立 schema |
 | Trace 与预算记录（Skeleton / Payload 分表，Hash 去重） | P3 | PostgreSQL `trace` schema；OpenTelemetry Trace + GenAI Semantic Conventions；关键业务 Span 100% 采集，保留策略遵循 C1 |
 | 经验晋升池、有效性、使用事件和人工审核记录（评分、评分历史、自动生命周期推迟启用，A12） | P3 契约与候选事件；P4 基础设施；P5 审核与管理；P7 测试反馈与评分启用评估 | PostgreSQL `knowledge` schema，遵循 A2/A12/C2 |
-| 知识库及向量索引（实验室文档、精选外部资料 + 经验记忆共同检索） | P4 | PostgreSQL `knowledge` schema + pgvector；D5 仅决定连接器方案，不改变统一知识库存储边界 |
+| 知识库及向量索引（课题组论文与文档、已确认的外部资料、Wiki 词条、入库候选 + 经验记忆） | P4 | PostgreSQL `knowledge` schema + pgvector；D5 仅决定连接器方案，不改变统一知识库存储边界 |
 | 外部调用缓存 | P4 | PostgreSQL 表 |
 | 原始文件（PDF、网页快照） | P4 | 本地文件夹，数据库存路径和哈希 |
 | 用户与登录 | P5 | PostgreSQL |
@@ -203,7 +204,7 @@ P1 与 P2 可以部分并行：P2 的 Spike 可以先用 P1 的草稿 schema。P
 
 执行记录（2026-12-16）：P2-0B～0F 已完成真实 Gateway、四 Agent 协作、Artifact 接收、A4 / Checkpoint 恢复和容器 Sandbox 运行验证，下方已勾选有证据的项；Context 保真、REST / SSE + React、C1 适配和 Sandbox 隔离细项仍未完成。2026-12-17 在公司电脑完成上述三项中不依赖 Runtime 的部分（BFF / SSE、React 验证页、`build_context`、C1 Span 适配，均未接真实 Runtime），真实联调后再勾选。逐项进度和下一步见 [P2 任务说明](P2_deerflow_integration.md)，原始证据见 [Spike 报告](../spike/P2_deerflow_integration.md)。
 
-**设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A12、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
+**设计输入**：[Agent 架构需求清单](../design/agent_architecture_requirements.md) A1–A13、C1、C2，以及 [Agent 内部架构设计](../design/agent_architecture.md)。设计必须明确 Context、Memory、Trace、Skills、协作和人工交互；在 Spike 中验证扩展接口、事件结构和配置，不重新决定 C1/C2 的公式和阈值。
 
 ```text
 DeerFlow 为 V1 已确认技术路线
@@ -270,7 +271,8 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - **Task Orchestrator**：MIS 定义业务依赖、预算与接收条件；DeerFlow Lead / SubAgents 执行调度、并行、重试、超时和恢复，MIS Adapter 收集结果与归一化事件，不另建通用执行引擎
 - **Trace 基础设施（C1）**：实现 OpenTelemetry Trace + GenAI Semantic Conventions，100% 采集关键业务 Span，不采样；PostgreSQL `trace` schema 中 Skeleton 与 Payload 分离存储，Hash 去重，content_ref 关联；通过 run_id / trace_id 串起完整执行链。骨架永久保留；完整内容：基准运行永久、人工确认的错误案例永久、普通运行 90 天；到期删除完整内容，保留骨架、Hash 和业务引用，保护仍有效的共享 Payload；写入前凭据脱敏
 - **DeerFlow Runtime**：Project Copilot / Lead Agent 与三个 Profile（Lab、Research、Procurement）；复用原生 Context，MIS 只组装 Brief；默认自动正式记忆隔离，候选提取由 MIS 轻量实现，不接入 DeerMem
-- **Tool Gateway**：统一的工具接口层。本阶段全部挂模拟实现，P4 替换为真实实现时不改上层
+- **三个专家的职责落地（A13）**：按[分工设计](../design/specialists_and_knowledge.md#1-分工原则)更新提示词、交付模板和工具权限；默认先由 Lab 查库并列缺口，再由 Research 和 Procurement 并行补充
+- **Tool Gateway**：统一的工具接口层。本阶段全部挂模拟实现（知识库、外部文献、厂商三类来源分开），P4 替换为真实实现时不改上层
 - **Artifact 验收**：Specialist 返回后先过 P1 的规则校验，不通过就重试或标为缺口
 - 最小交互入口：CLI
 - **MIS Backend / BFF 最小 REST / SSE**：读取项目、需求版本、Brief、Artifact、证据和 Plan；启动、查询、取消运行及提交 A4 回答以恢复执行。Adapter 隔离上游 ID / 事件，前端不直连 DeerFlow；需求编辑、方案采纳等产品写接口留到 P5
@@ -287,7 +289,7 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 
 **验收标准**（对应调研报告第 7 节的 8 项验证）
 
-- [ ] **三类分工**：每个 Artifact 都能看出由哪个 Brief、哪个 Specialist 产出，可以并行的任务确实并行执行
+- [ ] **三类分工**：每个 Artifact 都能看出由哪个 Brief、哪个 Specialist 产出，可以并行的任务确实并行执行；三个专家只用到各自授权的来源，Lab 的缺口清单被用于后续任务，Lab 无结果时流程不中断（A13）
 - [ ] **证据链**：Plan 中的每个关键参数和结论都能定位到基准任务包内的具体片段
 - [ ] **采购约束**：基准任务包中预设的不合规器件全部被规则排除，必须标为未知的参数没有被填值
 - [ ] **部分失败**：注入一个 Specialist 超时后，流程仍能产出 Plan，并明确列出缺口
@@ -308,10 +310,12 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 
 **目标**：把 Tool Gateway 的模拟实现逐个替换成真实连接器，同时保持 P3 的验收依然成立。
 
-**范围内**（按调研报告第 3 节的建议，每类先接一个）
+**范围内**（按调研报告第 3 节的建议，每类先接一个；知识部分按 P4-1 知识库基础 → P4-2 Wiki → P4-3 文献追踪的顺序做）
 
-- **Lab Knowledge**：RAGFlow，或 Docling + 自建索引，二选一，需另写 ADR；统一知识库与向量索引在 PostgreSQL `knowledge` schema + pgvector，连接器需适配该存储边界。实现资料导入、按项目划分的知识范围、带片段定位的检索
-- **精选外部资料入库（A12）**：人工选入行业标准、期刊论文、厂商应用笔记与技术白皮书、优质技术博客；记录标题、作者或机构、版本或年份、标准号或 DOI、链接、选入人和日期；只存元数据、要点摘录和链接，全文仅限开放许可或已获授权；版本管理和人工复核，不参与经验评分
+- **Lab Knowledge**：RAGFlow，或 Docling + 自建索引，二选一，需另写 ADR；统一知识库与向量索引在 PostgreSQL `knowledge` schema + pgvector，连接器需适配该存储边界。实现资料导入、按项目划分的知识范围、带片段定位的检索；导入**课题组历史论文和研究**，保留年份、实验条件和是否已发表
+- **类 LLM Wiki 知识库（A13）**：候选区、资料层、Wiki 层分开；Lab 根据已确认资料起草词条，人审核后发布；定期检查缺出处、矛盾、过期标准和失效链接；首批 10～20 个词条。编写规则带版本，词条不能单独作为 Evidence
+- **定期文献追踪（A13）**：先接 1～2 个公开文献接口，按人设定的主题默认每周运行；Research 筛选并写要点，自动进候选区并生成“文献动态”，人确认后入库；只读页面查看，命令行确认。费用单独限额
+- **精选外部资料入库（A12）**：人工确认入库行业标准、期刊论文、厂商应用笔记与技术白皮书、优质技术博客；记录标题、作者或机构、版本或年份、标准号或 DOI、链接、选入人和日期；只存元数据、要点摘录和链接，全文仅限开放许可或已获授权；版本管理和人工复核，不参与经验评分
 - **Research**：用 GPT Researcher 的库级入口封装研究子任务，PaperQA 作为文献工具按需接入。由外层统一控制研究的预算和来源范围
 - **Procurement**：BOMi 覆盖电子器件；至少 1 个光学器件厂商连接器，补充中心波长、NA、镀膜、口径、机械接口等领域字段，并做参数规范化
 - 所有真实结果都转成 P1 的 Evidence，记录获取时间
@@ -336,6 +340,11 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 - [ ] **晋升池去重**：准备一组固定的候选经验测试集，包含意思相同但措辞不同、更具体、互相矛盾、无关四种情况；去重与冲突检测对每一对给出的关系与标准答案一致，结果可以复现（测试集与判定阈值写进阶段报告）
 - [ ] **冲突不覆盖**：与实验室文档或精选外部资料矛盾的候选经验被标记为冲突，不会改动文档，也不会进入知识库
 - [ ] **外部资料可溯源**：精选外部资料检索结果带来源元数据和条款、段落或图表定位；全文入库的条目都有开放许可或授权记录
+- [ ] **候选不可见**：候选区资料和未审核词条不会出现在做方案的检索结果中；人确认后才可检索
+- [ ] **词条有出处**：已发布词条的每个结论都能定位到资料层原文；结论的 Evidence 指向原始资料，不指向词条
+- [ ] **词条检查**：固定测试集中的缺出处、互相矛盾、被取代的标准和失效链接都能查出，只列清单，不自动删改
+- [ ] **文献追踪**：用录制的接口响应重复运行，不产生重复候选；每条推送标明只读摘要还是读了全文；超出限额会停止；接口失败能补查，且不影响做方案
+- [ ] **内部资料不外泄**：标为“内部”的未发表内容不出现在对外搜索请求中
 - [ ] **未审核不可见**：未经审核的经验条目不会出现在 Agent 的检索结果中；P4 的验证使用固定事件，不绕过 P5 晋升审核
 - [ ] **有效性**：新晋升经验为 valid / Active；contested 暂停默认检索，invalid 禁止使用，Archived 不自动恢复；用户纠正触发即时复核
 - [ ] **使用事件记录**：固定事件集下 retrieved / selected / injected / applied 与 outcome 记录完整、可通过 trace_id / span_id 定位；本阶段不计算评分
@@ -351,12 +360,13 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 **范围内**
 
 - **Instrument Project Workspace**：创建项目、编辑需求并查看版本、查看任务与 Agent 进度、查看 Artifact 和证据（可点击溯源）、查看并对比不同版本的 Plan
-- **Conversation Workspace**：轻量问答，提供 Auto / Lab / Research / Procurement 四种路由偏好；结果可以一键沉淀到某个项目
+- **Conversation Workspace**：轻量问答，提供四个入口：自动 / 我们已有的（Lab）/ 外部文献（Research）/ 器件（Procurement），范围由可用工具限制（A13）；结果可以一键沉淀到某个项目，外部资料可以一键提交到候选区
 - 基础的用户登录（单组织），权限由 MIS Backend 执行；项目、运行、证据、Trace 与记忆均按范围授权，前端不直连 DeerFlow
 - 完善自研 REST / SSE 交互：需求编辑与版本、方案采纳、人工提问回答、取消/恢复、运行状态与错误显示；保持 MIS Thread / Run / Artifact 产品契约独立
 - **经验审核页面**：晋升池中候选经验的通过 / 驳回 / 修改，冲突裁决；经验库展示 lifecycle_state、validity_status、支持次数、被检索和被采用次数、使用成功/失败次数和状态变化历史（评分展示待 C2 评分启用，A12）
 - **经验人工管理（C2 V1 范围）**：归档、审核后恢复 Archived、标记失效、修改并生成新版本；记录操作人、时间、原因、变更前后状态。人工评分、Pin、强制降级待 C2 评分启用
 - **外部资料管理**：精选外部资料的选入、元数据编辑、版本更新和复核记录
+- **知识库页面（A13）**：文献动态与一键入库 / 忽略、关注主题设置、词条浏览、改动对比与审核、检查清单处理
 
 **范围外**
 
@@ -367,7 +377,8 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 
 - [ ] 非开发人员不看文档，仅凭界面就能完成基准任务：创建项目 → 得到 Plan → 修改一项需求 → 得到新版 Plan
 - [ ] 从 Plan 中任一结论最多点 2 次即可看到原始证据片段
-- [ ] 在 Conversation 中指定 Agent 时，系统按偏好路由，但复杂请求可以提示升级为项目流程（验证“路由偏好而非强制”）
+- [ ] 在 Conversation 中指定 Agent 时，系统按偏好路由，但复杂请求可以提示升级为项目流程（验证“路由偏好而非强制”）；选“我们已有的”时不访问外部来源
+- [ ] **知识沉淀**：用户能在页面上看完一期文献动态并确认入库，随后看到对应词条的修改草稿，审核后可以检索到
 - [ ] **经验审核**：在页面上对候选经验执行通过、驳回、修改后通过、裁决冲突四种操作，每种操作都有记录（谁、何时、理由）；通过后处于 valid / Active 的经验在下一次运行中可以被 Agent 检索到，并标注为“线索”而非事实
 - [ ] **经验管理**：未审核经验不可被 Agent 检索；状态变化均有审计记录；contested / invalid 经验不能正常参与检索，invalid 禁止 Agent 使用；Archived 的人工恢复必须经过审核
 - [ ] **经验可追溯**：经验库中任一条目最多点 2 次即可看到产生它的触发事件和原始证据
@@ -469,3 +480,5 @@ DeerFlow Integration Spike（固定 Raman / 模拟工具）
 | D8 | 开发协作方式：人与 Agent、多个 Agent 之间如何分工，计划和审查记录放在哪里 | P0 | 建议见 ADR-0001，待评审 |
 | D9 | 前端框架与集成边界 | P2 最小接入，P3 只读页，P5 正式产品 | 已确认 React + TypeScript、自研 UI、仅调用 MIS Backend / BFF（ADR-0002）；monorepo 工具未定 |
 | D10 | 多人使用时数据库部署在哪里：实验室或公司服务器、云服务器，还是托管 PostgreSQL | P5 | 未定；开发阶段已确定使用 Neon（ADR-0001“部署”） |
+| D11 | 文献推送渠道：只在平台内，还是加邮件或飞书 | P5 | 未定；P4 先在平台内显示 |
+| D12 | 谁负责确认入库和审核词条；首批关注主题 | P4 | 未定 |

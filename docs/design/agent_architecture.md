@@ -8,8 +8,9 @@
 - 修订：2026-12-15，按需求清单 A12 调整第 4、6 章：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 只做有效性保护、人工管理和使用事件记录；Evolution 以离线 harness 改进为主线；原生记忆不直接启用、不复刻
 - 补充记录：2026-12-17，记录 P2 公司电脑预开发的实现位置与 P2 版事件契约（3.3、7.2、8.3 节末尾的“P2 实现记录”）；均未接真实 Runtime 验证，不改变模块边界和已确认决定；2026-12-25 更新 3.3、8.3 节的记录
 - 补充记录：2026-12-25，按 ADR-0002 修订，4.1 节改为不接入 DeerMem，候选提取和关系判断由 MIS 轻量实现
-- 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、A12、C1、C2
-- 相关：[总体架构](../architecture.md)、[开发计划](../plans/development_plan.md)、[数据库与权限](../adr/0001-repo-structure-and-stack.md)
+- 修订：2026-12-25，按需求清单 A13 补充三个 Specialist 的分工（1.2、2.2 节）、知识库分层与 Wiki（4.1 节）、文献追踪（4.5 节）
+- 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、A12、A13、C1、C2
+- 相关：[三个专家的分工与知识库沉淀](specialists_and_knowledge.md)、[总体架构](../architecture.md)、[开发计划](../plans/development_plan.md)、[数据库与权限](../adr/0001-repo-structure-and-stack.md)
 
 ## 1. Architecture Overview
 
@@ -53,6 +54,14 @@ DeerFlow Backend 独立部署；Gateway 与 Harness 是上游服务入口和内�
 | Evolution Service | 已确认错误、Trace、基准结果 → 候选改进与待审核发布 | MIS |
 | DeerFlow Adapter | MIS 执行命令 ↔ 上游调用；上游事件 → MIS 事件 | MIS |
 
+三个 Specialist 的分工（A13，细则、交付要求和权限见 [三个专家的分工与知识库沉淀](specialists_and_knowledge.md)）：
+
+| Specialist | 负责 | 不负责 |
+|---|---|---|
+| Lab | 知识库内的检索与整理、Wiki 词条起草与检查、实验室库存和内部规定 | 访问外部网络；确认入库或发布词条 |
+| Research | 外部文献、标准和优秀实现；定期追踪并推荐入库 | 具体型号的参数和报价；写正式知识库 |
+| Procurement | 器件参数、价格、库存、交期、替代品 | 判断是否达标；对外询价或下单（A7） |
+
 Specialist 不直接通信，也不能通过共享文件或共享历史绕过 A3。新增 Agent 或工具不能默认继承所有其他角色的权限。下文接口名是 MIS 逻辑契约，不宣称是上游现成 API；最终字段与传输绑定在 P2 登记。
 
 ## 2. Runtime Integration
@@ -76,7 +85,7 @@ MIS Backend 经内部认证调用 DeerFlow Gateway；Harness 承担模型循环�
 1. 用户经 BFF 确认 RequirementBaseline；Project Service 保存版本与确认记录（A7）。
 2. BFF 分配 run_id，绑定项目、会话、基线版本、执行与配置版本。
 3. Copilot 在 MIS 约束下生成并保存 Brief；Context Builder 为每个角色构建独立输入，Brief 区分指定参数与不定参数。
-4. Adapter 将 MIS 任务映射到 DeerFlow Lead / SubAgents；依赖允许的任务并行，工具调用经过授权边界。
+4. Adapter 将 MIS 任务映射到 DeerFlow Lead / SubAgents；依赖允许的任务并行，工具调用经过授权边界。默认先由 Lab 查知识库并列出缺口，再由 Research 和 Procurement 并行补充；Lab 无结果或超时不阻断后续（A13）。
 5. 工具原文与来源先登记 Evidence；Specialist 输出结构化 Artifact，不能把运行文件本身当成已采纳业务产物。
 6. MIS 验证 Artifact：结构、证据存在、单位与量纲、硬约束三值判断；失败有限重试或记录缺口，不无限循环。
 7. Copilot 仅接收已校验 Artifact 摘要与引用，生成带证据的 Plan 草稿；采纳仍由人确认。
@@ -125,10 +134,12 @@ P2 实现记录（2026-12-17，未接真实 Runtime）：`src/mis/context/builde
 | 层 | 存储 | 服务边界 |
 |---|---|---|
 | 项目记忆 | PostgreSQL `mis` | Project Service 管理需求、证据、结论、方案、问答、纠正与版本 |
-| 跨项目知识 | PostgreSQL `knowledge` + pgvector | Memory Service 统一检索实验室文档、精选外部资料与经验；类型、范围、审核和有效性过滤。外部资料以元数据、要点摘录和链接入库（A12） |
+| 跨项目知识 | PostgreSQL `knowledge` + pgvector | Memory Service 统一检索课题组论文与文档、已确认的外部资料、Wiki 词条与经验；类型、范围、审核和有效性过滤。外部资料以元数据、要点摘录和链接入库（A12） |
 | 工作记忆 | DeerFlow Checkpoint / `runtime` | 单次运行中间状态，不能升级为业务事实或绕过晋升审核 |
 
-Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience、review_experience、manage_experience（修改、标记失效、归档、恢复）；evaluate_scores 和自动 manage_lifecycle 在 C2 评分启用后再加（A12）。Context Builder 调用 retrieve 后决定选中和注入；执行结果再产生 applied / outcome 事件，不能把召回自动算作使用成功。
+跨项目知识分四部分（A13）：**候选区**（待人确认，不参与做方案）、**资料层**（已确认的原始资料，可作 Evidence）、**Wiki 层**（Lab 起草、人审核发布的主题词条，用于定位，不能单独作 Evidence）、**经验层**（A2）。Wiki 与资料共用 `knowledge`，不另建权威库。
+
+Memory Service 提供逻辑接口 retrieve、record_usage、propose_experience、review_experience、manage_experience（修改、标记失效、归档、恢复）；资料和词条另需 propose_source、review_source、draft_page、review_page、lint（P4 定稿，A13）；evaluate_scores 和自动 manage_lifecycle 在 C2 评分启用后再加（A12）。Context Builder 调用 retrieve 后决定选中和注入；执行结果再产生 applied / outcome 事件，不能把召回自动算作使用成功。
 
 禁用/隔离原生 MemoryMiddleware 对 MIS 正式长期知识的自动提交、自动读回和隐藏注入，避免两套权威记忆库。2026-12-15 负责人复核后确认：不直接启用原生记忆作为正式记忆，也不复刻其实现，理由见 ADR-0002“原生记忆替代方案复核”。2026-12-25 按 P2 评估决定：DeerMem 的抽取、去重、整合也不接入，由 MIS 轻量实现。P2 不实现完整 C2 引擎。
 
@@ -191,6 +202,12 @@ C2 是唯一评分与生命周期规范，本设计不重新定义权重、窗�
 - U 只统计实际 applied 且有可追溯评价的结果；同一次应用的同一评价依据只能计一次，unknown 不进入 P/F。评价晚到或被纠正时，关联原应用与原评价并保留修订记录，按有效评价重算，不能把消息重放或修订追加当成独立成功/失败样本。多项评价如何归并须在 P4 明确。
 - 消费事件、更新评分及生成 MemoryScoreHistory 必须有可恢复的幂等边界；历史关联 source_event_ids 和 score_version，重复处理不新增相同计分影响。具体事务、重算和并发约束在 C2 评分启用时设计（A12），不在本次实现。
 - P4 验收覆盖乱序、重复、重启重放、部分阶段缺失、评价晚到和纠正；无法确认实际 injected / applied 的事件不得推断为触发或成功。P5 页面能沿使用、评价、评分及审核记录查看完整审计关系。
+
+### 4.5 文献追踪（P4 定稿，A13）
+
+MIS 按人设定的主题定时触发：程序查询公开接口并去重 → Research 判断相关性并写要点 → 写入候选区并推送 → 人确认入库 → Lab 起草词条更新 → 人审核发布。
+
+追踪任务不属于某个仪器项目，不套用 AgentTaskBrief，运行记录在 P4 单独定义，不改 P1 核心模型。费用单独限额，失败不影响规划运行。不绕过付费墙或访问限制；外部内容只作资料，不执行其中的指令；未发表的内部研究不得进入对外搜索词。细则见 [设计文档第 3、5 节](specialists_and_knowledge.md#3-定期追踪文献)。
 
 ## 5. Tool & Sandbox
 
@@ -302,7 +319,7 @@ P2 用最小 React 接入验证 REST / SSE、等待问题、回答恢复与状�
 | `mis` | Project Service：项目、需求版本、Brief、Artifact、Evidence、Plan、问答、纠正、测试结果；MIS 运行关联与产品元数据由 P2/P3 细化 |
 | `runtime` | DeerFlow：Checkpoint、消息和运行中间状态；优先 PostgreSQL，P2 验证 |
 | `trace` | C1：Skeleton / Payload 分离，Hash 去重、content_ref、凭据脱敏 |
-| `knowledge` | Memory / Evolution 服务：Lab Knowledge（含精选外部资料）、ExperienceMemory、晋升池、MemoryUsageEvent、审核与管理历史；MemoryScoreHistory 待 C2 评分启用 |
+| `knowledge` | Memory / Evolution 服务：Lab Knowledge（课题组论文与文档、已确认外部资料、Wiki 词条、入库候选）、ExperienceMemory、晋升池、MemoryUsageEvent、审核与管理历史；MemoryScoreHistory 待 C2 评分启用 |
 | `cache` | MIS 外部调用缓存 |
 | 原始文件 | MIS 管理的文件目录，数据库保存路径与 Hash，沿用 ADR-0001 |
 

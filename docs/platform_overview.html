@@ -363,14 +363,32 @@ footer{font-size:13px;color:var(--mut)}
 
 <section class="band" id="memory">
 <div class="wrap">
-<h2>记忆与知识：资料为主，经验减负（A12）</h2>
-<p>三层记忆的边界不变：项目记忆在 <code>mis</code>，跨项目知识在 <code>knowledge</code> + pgvector，工作记忆在 DeerFlow Checkpoint。变化在跨项目知识的来源和经验的管理深度。</p>
+<h2>专家分工与知识：对外找新，对内管库（A12、A13）</h2>
+<p>三层记忆的边界不变：项目记忆在 <code>mis</code>，跨项目知识在 <code>knowledge</code> + pgvector，工作记忆在 DeerFlow Checkpoint。变化在跨项目知识的来源、专家分工和经验的管理深度。以下为设计，P3 起实现。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>专家</th><th>负责什么</th><th>不做什么</th></tr></thead>
+<tbody>
+<tr><td>Research</td><td><b>对外找新：</b>查外部文献、标准和优秀实现；定期追踪并推荐入库</td><td>不直接写正式知识库</td></tr>
+<tr><td>Lab</td><td><b>对内管库：</b>查课题组论文和已入库资料，整理 Wiki 词条，提供库存和内部规定</td><td>不访问外部网络，不自行发布词条</td></tr>
+<tr><td>Procurement</td><td><b>找器件：</b>参数、价格、库存、交期和替代品</td><td>不判断是否达标，不对外询价</td></tr>
+</tbody>
+</table>
+</div>
+<div class="loop">
+<div>Research 定期查文献<small>主题由人设定，默认每周</small></div><i>→</i>
+<div>进候选区并推送<small>不参与做方案</small></div><i>→</i>
+<div class="hi">人确认入库<small>分界线</small></div><i>→</i>
+<div>Lab 起草 Wiki 词条<small>每句带出处</small></div><i>→</i>
+<div class="hi">人审核发布<small>词条不能单独当证据</small></div>
+</div>
+<p class="note">做方案时，默认先由 Lab 查库并列出缺口，再由 Research 和 Procurement 并行补充。</p>
 <div class="three">
 <div class="card acc">
-<h3>知识以精选外部资料为主</h3>
+<h3>知识库收什么</h3>
 <ul>
-<li>行业标准、期刊论文、厂商应用笔记与白皮书、优质技术博客，加上实验室文档；项目经验是补充。</li>
-<li>人工选入，记录标题、标准号或 DOI、版本、链接、选入人和日期。</li>
+<li>行业标准、期刊论文、优秀实现、厂商应用资料，加上课题组历史论文和实验室文档；项目经验是补充。</li>
+<li>人确认入库，记录标题、标准号或 DOI、版本、链接、选入人和日期。</li>
 <li>只存元数据、要点摘录和链接；全文仅限开放许可或已获授权。</li>
 <li>可作为 Evidence 来源，结论要对应到条款、段落或图表。</li>
 </ul>
@@ -414,24 +432,24 @@ footer{font-size:13px;color:var(--mut)}
 
 <section class="band" id="plan">
 <div class="wrap">
-<h2>开发计划：现在在 P2，经验工作量减少，资料入库增加</h2>
+<h2>开发计划：现在在 P2，经验工作量减少，知识沉淀增加</h2>
 <div class="scroll">
 <table class="stack">
-<thead><tr><th>阶段</th><th>回答的问题</th><th>状态</th><th>A12 带来的变化</th></tr></thead>
+<thead><tr><th>阶段</th><th>回答的问题</th><th>状态</th><th>A12、A13 带来的变化</th></tr></thead>
 <tbody>
 <tr><td>P0 工程基础与基准任务包</td><td>怎么协作、怎么验收</td><td><span class="chip ok">完成</span></td><td>—</td></tr>
 <tr><td>P1 核心数据契约与 Project Service</td><td>平台记录什么</td><td><span class="chip ok">完成</span></td><td>已合并 <code>main</code>，人工评审记录待核对</td></tr>
-<tr><td>P2 DeerFlow 集成验证</td><td>DeerFlow 能否满足集成要求</td><td><span class="chip part">进行中</span></td><td>11 项门槛 4 项通过、6 项部分通过；不实现评分与生命周期引擎；评测集 M1 在本阶段并行</td></tr>
-<tr><td>P3 Stage 1 最小闭环 + 只读页</td><td>能否端到端跑通</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>完成评测集 M2 并跑出回归基线，之后执行评测回归门槛；经验只记录触发事件和候选</td></tr>
-<tr><td>P4 真实数据源接入</td><td>能否用真实资料工作</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>精选外部资料入库；经验只做存储、有效性和使用事件，不做评分</td></tr>
-<tr><td>P5 正式产品界面</td><td>用户怎么用</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>外部资料管理；经验页面只做审核和人工管理</td></tr>
+<tr><td>P2 DeerFlow 集成验证</td><td>DeerFlow 能否满足集成要求</td><td><span class="chip part">进行中</span></td><td>11 项门槛 5 项通过、5 项部分通过；不实现评分与生命周期引擎；评测集 M1 在本阶段并行</td></tr>
+<tr><td>P3 Stage 1 最小闭环 + 只读页</td><td>能否端到端跑通</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>完成评测集 M2 并跑出回归基线，之后执行评测回归门槛；经验只记录触发事件和候选；三个专家按新分工落实</td></tr>
+<tr><td>P4 真实数据源接入</td><td>能否用真实资料工作</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>课题组论文导入、Wiki 知识库、定期文献追踪；经验只做存储、有效性和使用事件，不做评分</td></tr>
+<tr><td>P5 正式产品界面</td><td>用户怎么用</td><td><span class="chip no">未开始</span></td><td><span class="new">新</span>文献动态、入库确认、词条审核、分开的查询入口；经验页面只做审核和人工管理</td></tr>
 <tr><td>P6 Stage 2 衔接</td><td>方案怎么交给工程</td><td><span class="chip no">未开始</span></td><td>—</td></tr>
 <tr><td>P7 测试验证与 Re-plan</td><td>测试失败怎么办</td><td><span class="chip no">未开始</span></td><td>测试结果关联经验并触发复核；<b>评估是否启用 C2 评分</b></td></tr>
 <tr><td>P8+ 后续扩展</td><td>—</td><td><span class="chip no">暂不细化</span></td><td>—</td></tr>
 </tbody>
 </table>
 </div>
-<p class="note">和 A12 之前相比，P4、P5 不再做评分引擎、成熟度、生命周期、评分历史和评分页面；增加的是外部资料入库与管理，以及贯穿各阶段的评测回归。</p>
+<p class="note">和 A12 之前相比，P4、P5 不再做评分引擎、成熟度、生命周期、评分历史和评分页面；增加的是知识库沉淀和文献追踪（P4 因此更重），以及贯穿各阶段的评测回归。</p>
 </div>
 </section>
 
@@ -493,7 +511,7 @@ footer{font-size:13px;color:var(--mut)}
 </section>
 
 <footer class="band">
-<div class="wrap">资料来源：docs/architecture.md、docs/design/agent_architecture.md、需求清单 A1–A12、ADR-0002、开发计划 v0.3.0、P2 验证报告、src/mis 代码。2026-12-16 整理，2026-12-25 更新。</div>
+<div class="wrap">资料来源：docs/architecture.md、docs/design/agent_architecture.md、需求清单 A1–A13、ADR-0002、开发计划 v0.4.0、P2 验证报告、src/mis 代码。2026-12-16 整理，2026-12-25 更新。</div>
 </footer>
 
 </body>

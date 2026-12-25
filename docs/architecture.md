@@ -12,6 +12,7 @@ MetaInstrumentStudio 旨在把科研仪器研发过程中原本分散的工作�
 - 2026-11-08，依据 [ADR-0002](adr/0002-agent-runtime-and-integration.md) 确认 DeerFlow Backend + MIS 自研 React UI + MIS 自有业务后端，更新总体架构、执行边界和 V1 部署；具体兼容性待 P2 验证。
 - 2026-11-08，Context 运行管理直接复用 DeerFlow，MIS Context Builder 收敛为业务组装；DeerMem 通用候选抽取/去重/整合优先验证后复用，正式经验仍由 A2/C2 管理。
 - 2026-12-25，按 ADR-0002 修订：DeerMem 的抽取、去重、整合不接入，由 MIS 轻量实现。
+- 2026-12-25，按需求清单 A13：第 4 节明确三个 Specialist 的分工，第 5、7 节加入类 LLM Wiki 知识库、文献追踪和查询入口。
 - 2026-11-08，在第 5 节增加已确认的 C1 Trace 可观测性与 C2 经验评分、生命周期高层架构；不改变既有章节编号。
 - 2026-12-15，按需求清单 A12：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 经验只做有效性保护和人工管理；原生记忆不直接启用、不复刻。
 - 2026-12-16，部署说明补充 Docker Sandbox 的实际验证环境（负责人个人电脑与 Docker CI）
@@ -147,15 +148,17 @@ Stage 1 采用：
 
 ### Lab Knowledge Specialist
 
-负责内部知识与工程记忆。
+**对内管库**：回答“我们已经知道什么”。检索和整理课题组历史论文、内部文档和已入库的外部资料，起草和检查 Wiki 词条，提供库存、内部规定和 SOP。不访问外部网络。
 
 ### Research Specialist
 
-负责外部论文、技术路线、Benchmark 和 Evidence。
+**对外找新**：查外部论文、行业标准、技术路线、Benchmark 和优秀实现；定期追踪新文献，推送给人并推荐入库。不直接写正式知识库。
 
 ### Procurement Specialist
 
-负责器件、厂商、参数、价格、库存、交期与替代方案。
+**找器件**：负责具体型号的厂商、参数、价格、库存、交期与替代方案。
+
+三者以“人确认入库”为分界线：库外归 Research，库内归 Lab。默认先由 Lab 查库并列出缺口，再由 Research 和 Procurement 并行补充。细则见 [三个专家的分工与知识库沉淀](design/specialists_and_knowledge.md)。
 
 ---
 
@@ -188,7 +191,9 @@ Memory Architecture
 ├── Project Memory
 │   └── PostgreSQL / mis
 ├── Cross-project Knowledge（PostgreSQL / knowledge）
-│   ├── Lab Knowledge（实验室文档 + 精选外部资料，A12）
+│   ├── 候选区（Research 推荐，待人确认，A13）
+│   ├── Lab Knowledge（课题组论文与文档 + 已确认的外部资料，A12 / A13）
+│   ├── Wiki 词条（Lab 起草，人审核，A13）
 │   └── Experience Memory
 │       ├── Promotion Pool
 │       ├── Validity & Manual Management（V1）
@@ -197,7 +202,7 @@ Memory Architecture
     └── Agent Runtime
 ```
 
-项目记忆和跨项目知识严格分开；实验室知识与经验记忆共享知识库。跨项目知识以人工精选的外部资料（行业标准、期刊论文、厂商技术资料、优质技术博客）和实验室文档为主，项目经验为补充（A12）。候选经验的提取、去重和关系判断由 MIS 轻量实现，不接入 DeerMem（2026-12-25），不得绕过经验晋升审核；原生 MemoryMiddleware 不直接作为正式记忆启用，也不复刻其实现。经验必须经过晋升审核，P5 人工审核通过后才正式对 Agent 可见，使用前需要重新查证。V1 经验只做有效性保护、人工管理和使用事件记录；C2 综合评分、成熟度和自动生命周期推迟启用。实验室文档和外部资料通过版本管理和人工复核维护。
+项目记忆和跨项目知识严格分开；实验室知识与经验记忆共享知识库。跨项目知识以人确认入库的外部资料（行业标准、期刊论文、厂商技术资料、优质技术博客）、课题组历史论文和实验室文档为主，项目经验为补充（A12、A13）。候选经验的提取、去重和关系判断由 MIS 轻量实现，不接入 DeerMem（2026-12-25），不得绕过经验晋升审核；原生 MemoryMiddleware 不直接作为正式记忆启用，也不复刻其实现。经验必须经过晋升审核，P5 人工审核通过后才正式对 Agent 可见，使用前需要重新查证。V1 经验只做有效性保护、人工管理和使用事件记录；C2 综合评分、成熟度和自动生命周期推迟启用。实验室文档和外部资料通过版本管理和人工复核维护。
 
 ### Trace & Observability
 
@@ -253,10 +258,10 @@ Instrument Project Workspace
 用户可设置：
 
 ```text
-Auto
-Lab Knowledge
-Research
-Procurement
+自动
+我们已有的（Lab）
+外部文献（Research）
+器件（Procurement）
 ```
 
 指定 Agent 是一种 **Routing Preference**。

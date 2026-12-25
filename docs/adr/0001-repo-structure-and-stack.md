@@ -3,6 +3,7 @@
 - 状态：提议中（待评审）；数据库部分及 C1 Trace 存储与保留策略、C2 经验评分与生命周期存储规划已由负责人确认
 - 日期：2026-11-05
 - 修订：
+  - 2026-12-25，按需求清单 A13：统一知识库加入课题组历史论文、Wiki 词条和入库候选，仍在 `knowledge` schema，存储边界不变；不改变本 ADR 整体待评审状态
   - 2026-12-17，D1 技术栈补充 MIS BFF 的 HTTP 框架 FastAPI + uvicorn（负责人同意），目录结构加入 `src/mis/bff/`、`src/mis/context/`、`src/mis/trace/`、`frontend/`；前端一行写明 React + Vite（React + TypeScript 已由 ADR-0002 确认）；不改变本 ADR 整体待评审状态
   - 2026-12-16，“目录结构”一节按当前仓库更新（新增 db/、migrations/、compose.yaml、docs/schemas、docs/spike 等）；不改变本 ADR 整体待评审状态
   - 2026-12-15，按需求清单 A12：统一知识库加入精选外部资料；C2 评分、评分历史和自动生命周期推迟启用，knowledge schema 的 V1 只建经验有效性、使用事件和审核管理记录，存储边界不变
@@ -49,7 +50,7 @@ P0 需要确定代码放在哪里、用什么语言和工具，后续阶段才�
 |---|---|---|---|---|
 | 1 | 业务记录：项目、需求、任务、产物、证据、方案、测试结果 | P1 | PostgreSQL，`mis` schema | **已确定** |
 | 2 | Agent 运行状态：执行进度、断点续跑、对话消息 | P2/P3 | PostgreSQL，与业务记录分开的独立 schema；P2 选型时要求底座支持 PostgreSQL | 方向确定，具体实现随 P2 选型 |
-| 3 | 统一知识库：实验室文档、精选外部资料（A12）、经验记忆及共同检索的向量索引 | P4 | PostgreSQL `knowledge` schema + pgvector；包含经验晋升池、MemoryUsageEvent、有效性和人工审核记录（见第 9 项）；评分数据、MemoryScoreHistory 和自动生命周期待 C2 评分启用。连接器选型仍待 D5，不改变统一知识库存储边界 | 存储边界已确认（C2），连接器待 D5 决定 |
+| 3 | 统一知识库：课题组论文与文档、已确认的外部资料（A12）、Wiki 词条与入库候选（A13）、经验记忆及共同检索的向量索引 | P4 | PostgreSQL `knowledge` schema + pgvector；包含经验晋升池、MemoryUsageEvent、有效性和人工审核记录（见第 9 项）；评分数据、MemoryScoreHistory 和自动生命周期待 C2 评分启用。连接器选型仍待 D5，不改变统一知识库存储边界 | 存储边界已确认（C2），连接器待 D5 决定 |
 | 4 | 原始文件：PDF、网页快照、证据原文 | P4 | 本地文件夹，数据库中只存路径和哈希；需要多机共享时再换成 MinIO | 方向确定 |
 | 5 | Trace（全链路调用记录）与预算记录 | P3 | PostgreSQL `trace` schema；OpenTelemetry Trace + GenAI Semantic Conventions；100% 采集关键业务 Span，不采样。Skeleton 与 Payload 分表，Hash 去重，以 content_ref 关联；骨架永久保留；完整内容：基准任务永久、人工确认的错误案例永久、普通运行 90 天。普通运行过期删除完整内容，保留骨架、Hash 和业务引用；后续可接 Langfuse | 存储与保留策略已确认（C1） |
 | 6 | 外部调用缓存：报价、搜索结果 | P4 | PostgreSQL 表 | 方向确定 |
