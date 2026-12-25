@@ -218,9 +218,21 @@ class DemoGateway:
 
     @staticmethod
     def _first_segment():
-        steps = [("custom", {"type": "task_started", "subagent_type": r}) for r in ROLES]
+        # Same shapes as the pinned DeerFlow task tool: the role is only visible in
+        # the fixed description of ``task_started``.
+        steps = [
+            (
+                "custom",
+                {
+                    "type": "task_started",
+                    "task_id": f"call-{r}",
+                    "description": f"MIS assigned {r}",
+                },
+            )
+            for r in ROLES
+        ]
         steps.append(("messages", [{"type": "ai", "content": "已派发三个 Specialist。"}, {}]))
-        steps += [("custom", {"type": "task_completed", "subagent_type": r}) for r in ROLES]
+        steps += [("custom", {"type": "task_completed", "task_id": f"call-{r}"}) for r in ROLES]
         steps.append(("messages", [{"type": "ai", "content": "激光器取舍需要你确认。"}, {}]))
         return steps
 

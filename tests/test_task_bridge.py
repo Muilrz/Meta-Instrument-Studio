@@ -47,6 +47,8 @@ def test_task_brief_routes_to_configured_copilot_with_correlation(records):
         body = json.loads(request.content)
         assert body["context"] == {"agent_name": "project-copilot", "subagent_enabled": True}
         assert body["metadata"]["mis_task_id"] == brief.id
+        # Without this the pinned Gateway streams only values snapshots.
+        assert body["stream_mode"] == ["messages-tuple", "custom"]
         content = json.loads(body["input"]["messages"][0]["content"])
         assert content["brief_sha256"] == link.brief_sha256
         assert content["mis_task_brief"]["specialist"] == "procurement"

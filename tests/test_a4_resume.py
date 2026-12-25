@@ -71,6 +71,7 @@ def test_restart_can_omit_unavailable_audit_id_but_still_requires_current_single
     pause = replace(pause, interrupt_id=None)
     kwargs = {**kwargs, "observed_interrupt_id": None}
     body = resume_request(pause, question, evidence, **kwargs)
+    assert body["stream_mode"] == ["messages-tuple", "custom"]
     assert "observed_interrupt_id" not in body["command"]["resume"]
     for changed in ({"current_checkpoint_id": "old"}, {"current_pending_nodes": ()}):
         with pytest.raises(ValueError):

@@ -11,8 +11,11 @@ Authority rules:
   draft, never inferred from an SSE ``values`` payload;
 - ``human.required`` is emitted after MIS persists the UserQuestion.
 
-Upstream shapes for ``messages`` and ``custom`` events follow DeerFlow v2.2.0
-source reading and are not yet verified against a live Gateway (P2 marker).
+Upstream shapes for ``messages`` and ``custom`` events follow the pinned DeerFlow
+source (serialization.py, task_tool.py) and are not yet verified against a live
+Gateway (P2 marker). ``task_*`` events carry no role: only ``task_started`` has a
+description, which MIS completion policy sets to a fixed text, so the caller keeps
+a task_id -> role map for the later events of the same task.
 """
 
 from __future__ import annotations
@@ -53,6 +56,11 @@ TASK_STATES = {
     "task_cancelled": "cancelled",
 }
 RECONCILE = "reconcile"
+# Exact descriptions written by mis.agents.completion_policy; free text from the
+# Lead is never searched for role names.
+TASK_DESCRIPTIONS = {
+    f"MIS {word} {role}": role for word in ("assigned", "required") for role in ROLES
+}
 
 
 class EventDraft(Model):
@@ -96,6 +104,8 @@ def _message_text(data: Any) -> str | None:
         return None
     if chunk.get("type") not in {"ai", "AIMessageChunk", "AIMessage"} or chunk.get("tool_calls"):
         return None
+    if (chunk.get("additional_kwargs") or {}).get("hide_from_ui"):
+        return None
     content = chunk.get("content")
     if isinstance(content, list):
         content = "".join(
@@ -116,8 +126,25 @@ def _source_key(event: RunEvent) -> str | None:
     return "deerflow:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def normalize_runtime_event(event: RunEvent) -> EventDraft | Literal["reconcile"] | None:
-    """Map one upstream event to an MIS draft, a reconcile request, or nothing."""
+def _task_role(data: dict, task_id: str | None, roles: dict[str, str]) -> str:
+    role = TASK_DESCRIPTIONS.get(str(data.get("description") or "").strip())
+    if role is None:
+        role = _role(data.get("subagent_type"))
+    if task_id is None:
+        return role
+    if role == "unknown":
+        return roles.get(task_id, role)
+    roles[task_id] = role
+    return role
+
+
+def normalize_runtime_event(
+    event: RunEvent, roles: dict[str, str] | None = None
+) -> EventDraft | Literal["reconcile"] | None:
+    """Map one upstream event to an MIS draft, a reconcile request, or nothing.
+
+    ``roles`` is the caller's per-run task_id -> role memory; it is updated here.
+    """
     name = event.raw.get("event", "message")
     if name in {"end", "error"}:
         return RECONCILE
@@ -133,10 +160,12 @@ def normalize_runtime_event(event: RunEvent) -> EventDraft | Literal["reconcile"
         if state is None:
             return None
         task = event.data.get("task_id")
+        task_id = str(task) if isinstance(task, str | int) and str(task).strip() else None
+        role = _task_role(event.data, task_id, roles if roles is not None else {})
         return EventDraft(
             event_type="task.updated",
-            task_id=str(task) if isinstance(task, str | int) and str(task).strip() else None,
-            payload={"state": state, "role": _role(event.data.get("subagent_type"))},
+            task_id=task_id,
+            payload={"state": state, "role": role},
             source_key=_source_key(event),
         )
     # metadata, values, updates, debug and unknown events stay internal.

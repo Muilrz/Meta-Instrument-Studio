@@ -19,6 +19,11 @@ from uuid import NAMESPACE_URL, uuid5
 
 import httpx
 
+# The pinned Gateway streams only ``values`` snapshots unless modes are requested
+# when the run is created (deerflow/runtime/stream_modes.py). ``messages-tuple``
+# arrives as SSE ``messages``; ``custom`` carries the task_* progress events.
+STREAM_MODES = ("messages-tuple", "custom")
+
 
 class DeerFlowError(RuntimeError):
     """Safe summary with upstream detail available for controlled internal handling."""
@@ -218,6 +223,7 @@ class DeerFlowClient:
                     "mis_run_id": run_id,
                 },
                 "multitask_strategy": "reject",
+                "stream_mode": list(STREAM_MODES),
                 **(
                     {"context": {"agent_name": agent_name, "subagent_enabled": enable_subagents}}
                     if agent_name is not None

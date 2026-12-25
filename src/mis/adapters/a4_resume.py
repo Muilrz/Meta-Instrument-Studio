@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from mis.adapters.deerflow import RunBinding
+from mis.adapters.deerflow import STREAM_MODES, RunBinding
 from mis.schemas.evidence import Evidence
 from mis.schemas.questions import UserQuestion
 
@@ -132,4 +132,5 @@ def resume_request(
         },
         "context": {"subagent_enabled": False, "thinking_enabled": False},
         "multitask_strategy": "reject",
+        "stream_mode": list(STREAM_MODES),
     }

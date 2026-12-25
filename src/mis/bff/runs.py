@@ -178,9 +178,10 @@ class RunService:
         """Copy normalized upstream events into the log, then reconcile once."""
         record = self.gateway.lookup(project_id, run_id)
         first = True
+        roles: dict[str, str] = {}
         try:
             for event in self.gateway.events(record, max_seconds=max_seconds):
-                draft = normalize_runtime_event(event)
+                draft = normalize_runtime_event(event, roles)
                 if draft == RECONCILE:
                     break
                 if first:

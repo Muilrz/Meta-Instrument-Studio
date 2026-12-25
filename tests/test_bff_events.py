@@ -82,6 +82,31 @@ def test_unknown_custom_events_and_ambiguous_roles():
     assert draft.payload["role"] == "unknown" and draft.task_id is None
 
 
+def test_role_comes_from_the_fixed_description_and_follows_the_task_id():
+    # Shapes copied from the pinned task_tool.py: no event carries subagent_type.
+    roles = {}
+    started = {"type": "task_started", "task_id": "c1", "description": "MIS assigned lab"}
+    repaired = {"type": "task_started", "task_id": "c2", "description": "MIS required research"}
+    free = {"type": "task_started", "task_id": "c3", "description": "compare lab offers"}
+    seen = [
+        normalize_runtime_event(event("custom", data), roles).payload["role"]
+        for data in (
+            started,
+            repaired,
+            free,
+            {"type": "task_running", "task_id": "c1", "message": {}, "usage": None},
+            {"type": "task_completed", "task_id": "c2", "result": "private"},
+            {"type": "task_timed_out", "task_id": "c3", "error": "x"},
+        )
+    ]
+    assert seen == ["lab", "research", "unknown", "lab", "research", "unknown"]
+
+
+def test_hidden_upstream_messages_are_not_forwarded():
+    chunk = {"type": "ai", "content": "internal", "additional_kwargs": {"hide_from_ui": True}}
+    assert normalize_runtime_event(event("messages", [chunk, {}])) is None
+
+
 def test_source_key_is_stable_and_absent_without_upstream_id():
     data = [{"type": "ai", "content": "a"}]
     first = normalize_runtime_event(event("messages", data, "5"))
