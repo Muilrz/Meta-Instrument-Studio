@@ -6,7 +6,7 @@
 - 补充记录：2026-11-08，增加 P4/P5 待细化的经验晋升持久化对象、审计关系和使用事件幂等要求；不改变 C2 公式、阈值或 P1 范围
 - 补充记录：2026-11-08，Context 运行管理直接复用 DeerFlow；MIS Context Builder 最小化；DeerMem 候选抽取/去重/整合先验证后复用，正式经验仍遵守 A2/C2
 - 修订：2026-12-15，按需求清单 A12 调整第 4、6 章：跨项目知识以精选外部资料和实验室文档为主；C2 评分与自动生命周期推迟启用，V1 只做有效性保护、人工管理和使用事件记录；Evolution 以离线 harness 改进为主线；原生记忆不直接启用、不复刻
-- 补充记录：2026-12-17，记录 P2 公司电脑预开发的实现位置与 P2 版事件契约（3.3、7.2、8.3 节末尾的“P2 实现记录”）；均未接真实 Runtime 验证，不改变模块边界和已确认决定
+- 补充记录：2026-12-17，记录 P2 公司电脑预开发的实现位置与 P2 版事件契约（3.3、7.2、8.3 节末尾的“P2 实现记录”）；均未接真实 Runtime 验证，不改变模块边界和已确认决定；2026-12-25 更新 3.3、8.3 节的记录
 - 决策依据：[ADR-0002](../adr/0002-agent-runtime-and-integration.md)、[Agent 架构需求清单](agent_architecture_requirements.md) A1–A8、A12、C1、C2
 - 相关：[总体架构](../architecture.md)、[开发计划](../plans/development_plan.md)、[数据库与权限](../adr/0001-repo-structure-and-stack.md)
 
@@ -115,7 +115,7 @@ Context Builder（Business Context Assembler）负责“允许看哪些业务事
 
 V1 的 Context Builder 可以只是 `build_context(project_id, agent_profile, brief, token_budget)` 逻辑函数：读取已确认 RequirementBaseline、授权 Evidence 引用和已审核经验，生成 ContextPackage。暂不要求单独部署服务、二次摘要器或自建聊天历史存储；P2 验证上下文隔离、预算与硬约束保真。Middleware 扩展仅在默认能力不足时增加。
 
-P2 实现记录（2026-12-17，未接真实 Runtime）：`src/mis/context/builder.py` 中的 `build_context(reader, project_id, agent_profile, brief, token_budget)`。ContextPackage 的固定块（pinned）保存指定 / 不定参数、带单位的硬约束、未知标记和 Evidence ID，`check_fidelity` 用于检查压缩后的文本是否丢失固定事实；Copilot 只拿结构化摘要和 Evidence 引用，不拿原文摘录；已审核经验待 P4 Memory Service 接入，`memory_refs` 暂为空。Token 用保守估算（ASCII 4 字符 / Token，其他字符 1 Token），不是模型分词器。尚未接入 Adapter 提交路径。
+P2 实现记录（2026-12-17，未接真实 Runtime）：`src/mis/context/builder.py` 中的 `build_context(reader, project_id, agent_profile, brief, token_budget)`。ContextPackage 的固定块（pinned）保存指定 / 不定参数、带单位的硬约束、未知标记和 Evidence ID，`check_fidelity` 用于检查压缩后的文本是否丢失固定事实；Copilot 只拿结构化摘要和 Evidence 引用，不拿原文摘录；已审核经验待 P4 Memory Service 接入，`memory_refs` 暂为空。Token 用保守估算（ASCII 4 字符 / Token，其他字符 1 Token），不是模型分词器。2026-12-25 已接入提交路径（`src/mis/context/delivery.py`）：Copilot 的包放进用户消息，Specialist 的包只放进自己的任务。
 
 ## 4. Memory Architecture
 
@@ -324,7 +324,7 @@ ID 映射由 MIS 后端持久管理，确切表和迁移留到 P2/P3；不能只
 
 C1 三层分工不变：L1 执行骨架，L2 动态模型输入/输出与工具等执行内容，L3 由业务库持有的结果与证据。采用 OpenTelemetry Trace + GenAI Semantic Conventions，关键业务 Span 100% 采集；MIS 扩展观测通过 Adapter / Middleware / Tool Gateway 补齐，不要求上游原生实现全部 Span。
 
-P2 实现记录（2026-12-17，Spike，内存存储）：`src/mis/trace/`。根 Span 使用由 run_id 推导的确定性 trace_id，所有 Span 带 `mis.run_id` / `mis.project_id`；BFF 从运行事件派生 run / task / human / artifact Span，LLM / Tool / Agent Span 提供 GenAI 语义约定属性辅助函数，Gateway 侧接入待验证。骨架与内容分开保存，内容脱敏后按 SHA-256 去重并以 `content_ref` 引用；`GET /api/v1/projects/{project_id}/runs/{run_id}/trace` 导出 Span 树和内容。`trace` schema、保留策略与 Viewer 在 P3 正式实现。
+P2 实现记录（2026-12-17，Spike，内存存储）：`src/mis/trace/`。根 Span 使用由 run_id 推导的确定性 trace_id，所有 Span 带 `mis.run_id` / `mis.project_id`；BFF 从运行事件派生 run / task / human / artifact Span，LLM / Tool / Agent Span 提供 GenAI 语义约定属性辅助函数，Gateway 侧由 `src/mis/agents/native_trace.py` 中间件记录、`src/mis/trace/gateway.py` 汇入（2026-12-25，未在真实 Gateway 中运行）。骨架与内容分开保存，内容脱敏后按 SHA-256 去重并以 `content_ref` 引用；`GET /api/v1/projects/{project_id}/runs/{run_id}/trace` 导出 Span 树和内容。`trace` schema、保留策略与 Viewer 在 P3 正式实现。
 
 骨架永久保留；基准运行和人工确认的错误案例内容永久保留；普通运行内容保留 90 天，清理时保护共享引用。历史 Trace 默认不进入上下文，Trace 也不能替代 Evidence。MemoryUsageEvent 记录经验使用的结构化业务事件（V1 只记录，C2 评分启用后用于计分），通过 trace_id / span_id 定位详细执行，即使普通 Payload 到期仍保留审计依据。
 

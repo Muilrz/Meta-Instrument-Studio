@@ -1,6 +1,6 @@
 # 平台架构与进度总览
 
-- 状态：介绍文档，2026-12-16 按现有代码和文档整理，2026-12-17 按公司电脑预开发结果更新状态。本文只做汇总，不新增决定；与需求清单、ADR、开发计划冲突时以它们为准。
+- 状态：介绍文档，2026-12-16 按现有代码和文档整理，2026-12-17、2026-12-25 按公司电脑上的开发结果更新状态。本文只做汇总，不新增决定；与需求清单、ADR、开发计划冲突时以它们为准。
 - 依据：`feat/p2-office` 分支 `2c833de`；P2 代码停在 `b450811`（2026-11-22）。门槛状态是根据 [P2 验证报告](spike/P2_deerflow_integration.md) 做的判断，不是正式验收结论。
 - 图形版：[platform_overview.html](platform_overview.html)，下载后用浏览器打开。
 - 相关：[总体架构](architecture.md)、[开发计划](plans/development_plan.md)、[需求清单](design/agent_architecture_requirements.md)、[ADR-0002](adr/0002-agent-runtime-and-integration.md)、[Agent 内部设计](design/agent_architecture.md)
@@ -11,7 +11,7 @@
 
 ## 2. 工作区目录
 
-按 2026-12-17 的实际文件整理；本地另有 `.env`、`.venv`、`.pytest_cache`、`.ruff_cache`，都不提交。正式的目录约定见 [ADR-0001“目录结构”](adr/0001-repo-structure-and-stack.md#目录结构)。
+按 2026-12-25 的实际文件整理；本地另有 `.env`、`.venv`、`.pytest_cache`、`.ruff_cache`，都不提交。正式的目录约定见 [ADR-0001“目录结构”](adr/0001-repo-structure-and-stack.md#目录结构)。
 
 ```text
 MIS/
@@ -30,10 +30,10 @@ MIS/
 │  ├─ units/            单位换算（Raman）
 │  ├─ importers/        基准任务包导入
 │  ├─ adapters/         DeerFlow Adapter：HTTP 客户端、任务关联、命令账本、A4 恢复、Artifact 接收（P2，运行在 MIS 后端）
-│  ├─ agents/           装进 DeerFlow 进程的 MIS 扩展：角色配置、完整性中间件、模型客户端（P2）
+│  ├─ agents/           装进 DeerFlow 进程的 MIS 扩展：角色配置、完整性与 Trace 中间件、模型客户端（P2）
 │  ├─ bff/              FastAPI BFF：REST / SSE、事件契约、事件日志、运行服务、演示模式（P2）
-│  ├─ context/          build_context：按角色组装业务上下文与保真检查（P2）
-│  ├─ trace/            C1 适配路径：OpenTelemetry Span、内容脱敏与导出（P2 Spike）
+│  ├─ context/          build_context：按角色组装业务上下文、随任务提交、保真检查（P2）
+│  ├─ trace/            C1 适配路径：OpenTelemetry Span、内容脱敏、Gateway 记录汇入与导出（P2 Spike）
 │  ├─ evals/            评测集 Schema、自动校验、判分（M1）
 │  └─ ids.py / fixtures.py
 │
@@ -41,6 +41,8 @@ MIS/
 ├─ tests/                              自动化测试 + tests/data
 ├─ fixtures/raman_baseline/            基准任务包 v0.1.0（合成资料）：需求、检查点、器件页、厂商响应、实验室文档、论文
 ├─ fixtures/eval_l1/raman_baseline/    评测集 M1 单步题 v0.1.0（54 题，开发集，auto_checked）
+├─ fixtures/raman_532_teaching/        第二个任务包 v0.1.0（草案，合成资料）：资料矛盾与激光安全
+├─ fixtures/eval_l1/raman_532_teaching/ 对应单步题 v0.1.0（19 题，开发集，auto_checked）
 │
 └─ docs/
    ├─ README.md            文档地图
@@ -71,7 +73,7 @@ MIS 后端（进程 1，Python）
  │   ├─ task_store / task_submission  命令账本      ✅
  │   ├─ a4_resume           A4 暂停与恢复            ✅
  │   └─ artifact_receiver   Artifact → draft        ✅
- ├─ Context Builder                                 🟡 build_context 已实现，未接入提交路径
+ ├─ Context Builder                                 🟡 build_context 已接入提交路径，真实压缩未验证
  ├─ Memory Service                                  ⬜ P3～P5
  │   ├─ 知识库：实验室文档 + 精选外部资料           ⬜ P4
  │   ├─ 经验：晋升池 + 人工审核 + 有效性            ⬜ P3～P5
@@ -90,7 +92,7 @@ DeerFlow Gateway（进程 2，独立部署）
 PostgreSQL + pgvector（开发 Neon，CI Docker）
  ├─ mis        业务记录                             ✅
  ├─ runtime    DeerFlow Checkpoint                  ✅
- ├─ trace      C1                                   ⬜ P3（MIS 侧 Span 适配路径已有，内存存储）
+ ├─ trace      C1                                   ⬜ P3（MIS 和 Gateway 两侧的 Span 适配路径已有，内存存储）
  ├─ knowledge  知识、外部资料、经验、使用事件       ⬜ P4
  └─ cache      外部调用缓存                         ⬜ P4
 
@@ -102,8 +104,8 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 | 前端 | 项目工作区、运行状态、证据查看、经验审核 | `frontend/` | 🟡 P2 验证页；P3 只读页，P5 正式界面 |
 | BFF | 对前端提供 REST / SSE，隔离上游 ID 和事件 | `src/mis/bff` | 🟡 待接真实 Gateway |
 | Project Service | 需求、证据、产物、方案的权威记录与规则校验 | `src/mis/project_service`、`rules`、`units`、`schemas` | ✅ P1 |
-| DeerFlow Adapter | 提交任务、对账、暂停恢复、接收 Artifact | `src/mis/adapters` | 🟡 事件转换在 BFF，真实事件形状待核对 |
-| Context Builder | 按项目和角色组装 Brief、需求、Evidence、已审核经验 | `src/mis/context` | 🟡 未接入提交路径；经验待 P4 |
+| DeerFlow Adapter | 提交任务、对账、暂停恢复、接收 Artifact | `src/mis/adapters` | 🟡 事件转换在 BFF，已按上游源码核对，未实际联调 |
+| Context Builder | 按项目和角色组装 Brief、需求、Evidence、已审核经验 | `src/mis/context` | 🟡 已接入提交路径，真实压缩未验证；经验待 P4 |
 | Memory Service | 知识与经验的检索、晋升、有效性管理 | 无 | ⬜ P3～P5 |
 | Evolution Service | 错误整理、改进草案、回归与发布 | 无 | ⬜ |
 | Tool Gateway | 领域工具、预算、缓存、Evidence 登记 | 无 | ⬜ P3 模拟，P4 真实 |
@@ -123,7 +125,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 | 1 | 用户确认需求基线 | 🟡 BFF / 页面可查看基线，确认操作未做 |
 | 2 | BFF 分配 run_id | 🟡 已实现，未接真实 Gateway |
 | 3 | 生成 Brief | 🟡 MIS 侧序列化 Brief，命令账本先记下提交意图 |
-| 4 | Context Builder 按角色组装输入 | 🟡 `build_context` 已实现，未接入提交路径 |
+| 4 | Context Builder 按角色组装输入 | 🟡 `build_context` 已接入提交路径，未在真实运行中验证 |
 | 5 | Adapter 提交给 DeerFlow | ✅ 持久提交、对账、不自动重发 |
 | 6 | Lead 分派三个 Specialist | ✅ 完整性中间件补派漏掉的角色 |
 | 7 | Specialist 通过 Tool Gateway 取资料、登记 Evidence | ⬜ tools=[]，只读 Brief |
@@ -141,7 +143,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 - **外部资料**：只存元数据（标题、标准号或 DOI、版本、链接、选入人和日期）、要点摘录和链接；全文仅限开放许可或已获授权。可作为 Evidence 来源，结论要对应到条款、段落或图表。
 - **经验 V1**：触发事件 → 候选 → 晋升池去重 → 人工审核 → 经验库；只做有效性（valid / contested / invalid）、人工修改和归档，使用事件只记录不计分。
 - **推迟启用**：C2 综合评分、评分成熟度、月度生命周期、Pin、分类有效期、评分历史。正式经验达到 50 条或 P7 评估时，由负责人决定是否启用。
-- **原生记忆**：DeerFlow 原生 MemoryMiddleware 关闭，不作正式记忆，也不复刻；继续优先调用 DeerMem 的抽取和去重能力，结果写入 `knowledge`，由 Context Builder 显式注入并记入 Trace。
+- **原生记忆**：DeerFlow 原生 MemoryMiddleware 关闭，不作正式记忆，也不复刻；现行决定是优先调用 DeerMem 的抽取和去重能力（[源码评估草案](spike/P2_deermem_reuse.md)建议改走轻量回退，待负责人决定），结果写入 `knowledge`，由 Context Builder 显式注入并记入 Trace。
 
 ## 7. Agent 效果怎么改进（A12 主线）
 
@@ -153,7 +155,7 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 
 - 运行中不允许 Agent 修改自己（A6）；所有改进离线完成。
 - 从 P3 起，每次修改 Prompt、Skill、模型或配置都要跑基准任务包和评测集开发集，退步项说明原因并经人工批准（开发计划 0.5 节）。
-- 现状：基准任务包 `raman_baseline` v0.1.0 已有；[评测集构建指南](design/evaluation_set_guide.md)仍是草案；M1 试点已有 54 道单步题（`fixtures/eval_l1/raman_baseline`，未经交叉重做和人工审核）及校验、判分脚本。经验记忆只是辅助线索。
+- 现状：基准任务包 `raman_baseline` v0.1.0 已有；[评测集构建指南](design/evaluation_set_guide.md)仍是草案；M1 试点已有第二个任务包草案和共 73 道单步题（`fixtures/eval_l1/`，未经交叉重做和人工审核）及校验、判分脚本。经验记忆只是辅助线索。
 
 ## 8. 开发计划（A12 之后）
 
@@ -175,23 +177,26 @@ PostgreSQL + pgvector（开发 Neon，CI Docker）
 
 | 门槛 | 状态 | 依据 |
 |---|---|---|
-| Backend 独立调用、版本锁定 | 🟡 | commit 与镜像 digest 已固定，根许可证 MIT；依赖与镜像的许可证 / SBOM 未登记 |
+| Backend 独立调用、版本锁定 | 🟡 | commit 与镜像 digest 已固定，根许可证 MIT；锁定依赖的许可证已登记；镜像系统包未登记 |
 | Copilot + 三个 Specialist 最小场景、并行 | ✅ | P2-0F 真实闭环；并行只证明约 3.9 秒模型调用重叠 |
-| 原生 Context 隔离、摘要与硬约束保真 | 🟡 | `build_context` 与保真检查已离线测试；真实压缩未验证（摘要功能目前关闭） |
-| 默认记忆隔离 / DeerMem 复用 | 🟡 | 隔离已做；DeerMem 复用未做，本项可选 |
+| 原生 Context 隔离、摘要与硬约束保真 | 🟡 | `build_context` 已接入提交路径并离线测试；真实压缩未验证（摘要功能目前关闭） |
+| 默认记忆隔离 / DeerMem 复用 | 🟡 | 隔离已做；DeerMem 结论草案建议走轻量回退，待负责人决定；本项可选 |
 | Artifact 写入、幂等、部分失败 | ✅ | P2-0E、0F |
-| SSE + React 最小接入 | 🟡 | BFF、SSE 续传和 React 页已实现，演示模式走通；未接真实 Gateway |
+| SSE + React 最小接入 | 🟡 | BFF、SSE 续传和 React 页已实现，演示模式走通，事件已按上游源码修正；未接真实 Gateway |
 | A4 暂停与恢复、重启 | ✅ | P2-0D 补验 |
 | PostgreSQL Checkpoint | ✅ | Checkpoint 恢复报告 |
 | Sandbox 隔离与清理 | 🟡 | 能运行；不同 Specialist 隔离、网络 / 资源负例、取消清理、火绒复核未做 |
-| C1 Span / trace_id 关联 | 🟡 | MIS 侧 Span、trace_id 关联和导出已实现；Gateway 内 LLM / Tool Span 未接 |
+| C1 Span / trace_id 关联 | 🟡 | MIS 侧 Span 和导出、Gateway 内 LLM / Tool 记录汇入均已实现；未在真实 Gateway 中运行 |
 | 架构设计定稿、ADR-0002 验证记录 | ⬜ | 等前面各项有结论 |
 
 ## 10. 接下来做什么
 
 完整安排以 [P2 任务说明“下一步”](plans/P2_deerflow_integration.md#下一步) 为准，这里是摘要。
 
-**公司电脑上能做的已全部完成（2026-12-17）**：最小 BFF REST / SSE、事件日志、`build_context`、C1 适配路径、React 验证页、评测集 M1 工具与 54 道草稿题，每阶段单独提交并通过 CI，证据见 [Spike 报告第 26 节](spike/P2_deerflow_integration.md#26-公司电脑预开发2026-12-17)。这些都是“未接真实 Runtime 验证”。
+**公司电脑上已完成**（每阶段单独提交，证据见 Spike 报告[第 26 节](spike/P2_deerflow_integration.md#26-公司电脑预开发2026-12-17)和[第 27 节](spike/P2_deerflow_integration.md#27-公司电脑补充工作2026-12-25)；都未接真实 Runtime 验证）：
+
+- 2026-12-17：最小 BFF REST / SSE、事件日志、`build_context`、C1 适配路径、React 验证页、评测集 M1 工具与 54 道草稿题。
+- 2026-12-25：按上游源码修正事件处理，`build_context` 接入提交路径，Gateway 侧 Trace，锁定依赖许可证登记，DeerMem 结论草案，第二个任务包草案与 19 道题。
 
 本地试用演示模式（不连 DeerFlow，不调模型）：
 
@@ -208,11 +213,12 @@ npm --prefix frontend install; npm --prefix frontend run dev
 | 顺序 | 内容 | 对应 P2 门槛 | 是否需要 Docker |
 |---|---|---|---|
 | 1 | BFF 接真实 Gateway：安装 `task_run_mapping.sql` / `run_events.sql`，核对上游事件形状，验证重连、A4 恢复、取消 | SSE + React | 需要 |
-| 2 | `build_context` 接入提交路径，开启原生摘要后验证保真 | Context | 需要 |
-| 3 | Gateway 侧 LLM / Tool Span 汇入同一 trace | C1 | 需要 |
+| 2 | 开启原生摘要，触发压缩后验证硬约束和 Evidence ID 不丢 | Context | 需要 |
+| 3 | 启用 Gateway 侧 Trace 中间件，确认四个 Agent 的调用进入同一 trace | C1 | 需要 |
 | 4 | Sandbox 隔离细项、网络 / 资源负例、取消清理 | Sandbox | 需要 |
-| 并行 | 评测集 M1：另一家模型交叉重做 + 人工审核；新出 1 个任务包；补 T05 / T08 | 不是门槛（A12 主线） | 不需要 |
-| 收尾 | 许可证 / SBOM、DeerMem 结论、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告 | 全部 | 不需要 |
+| 5 | 镜像系统包的 SBOM | 版本锁定 | 需要 |
+| 并行 | 评测集 M1：73 道题和新任务包由另一家模型交叉重做 + 人工审核；核对激光安全标准原文 | 不是门槛（A12 主线） | 不需要 |
+| 收尾 | 负责人决定 DeerMem 路线和许可证留意项、P1 人工评审记录、火绒复核、架构定稿、ADR-0002 验证记录、P2 报告 | 全部 | 不需要 |
 
 ## 11. 待处理事项
 

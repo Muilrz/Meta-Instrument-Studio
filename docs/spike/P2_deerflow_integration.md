@@ -1,6 +1,6 @@
 # P2 DeerFlow 集成预检与验证记录
 
-> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。0F 之后的剩余门槛见[第 25 节](#25-p2-0f-之后的剩余门槛2026-12-16)，公司电脑预开发结果见[第 26 节](#26-公司电脑预开发2026-12-17)，执行顺序见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
+> 当前进度（2026-11-22）：**第24节的 P2-0F 已跑通容器 Sandbox、三个真实 Specialist 与 Lead 汇总及 draft 接收**。第19–23节保留之前各轮的成功、失败和限制，不代表最新状态；第23节的 Sandbox 阻塞已由本次授权部署解除。完整 P2 尚未验收，不进入 P3。0F 之后的剩余门槛见[第 25 节](#25-p2-0f-之后的剩余门槛2026-12-16)，公司电脑预开发结果见[第 26 节](#26-公司电脑预开发2026-12-17)和[第 27 节](#27-公司电脑补充工作2026-12-25)，执行顺序见 [P2 任务说明](../plans/P2_deerflow_integration.md#下一步)。
 >
 > 下面的日期、范围、分支和状态是 P2-0A 时的记录，保留原样。
 
@@ -970,12 +970,12 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 
 | 门槛 | 剩余内容 | 需要 Docker |
 |---|---|---|
-| 版本与许可证 | 锁定依赖和镜像系统包的逐项许可证 / SBOM 登记 | 否 |
-| Context | ~~`build_context` 实现；跨项目 / 角色隔离与预算离线测试~~（第 26 节已完成）；接入 Adapter 提交路径；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 是 |
-| DeerMem | 候选抽取 / 去重复用或轻量回退结论（可选，P3 候选生成前必须明确） | 否 |
+| 版本与许可证 | ~~锁定依赖的逐项许可证登记~~（第 27 节已完成）；镜像内系统包的 SBOM | 是 |
+| Context | ~~`build_context` 实现；跨项目 / 角色隔离与预算离线测试~~（第 26 节已完成）；~~接入 Adapter 提交路径~~（第 27 节已完成）；开启原生 Summarization / 文件卸载后硬约束与 Evidence ID 保真实测 | 是 |
+| DeerMem | 结论草案已写，建议走轻量回退（第 27 节）；待负责人决定，P3 候选生成前必须明确 | 否 |
 | REST / SSE + React | ~~最小 BFF、MIS 事件格式、ID 映射查询、断线重连与快照、错误归一化、React 验证页~~（第 26 节已完成，演示模式）；与真实 Gateway 联调、核对上游事件形状 | 是 |
 | Sandbox | 同一规划内不同 Specialist 的隔离、网络 / 资源负例、取消清理；火绒告警独立复核 | 是 |
-| C1 | ~~MIS 侧关键 Span、run_id / trace_id 关联、层级与内容导出~~（第 26 节已完成）；Gateway 内 LLM / Tool Span 汇入同一 trace | 是 |
+| C1 | ~~MIS 侧关键 Span、run_id / trace_id 关联、层级与内容导出~~（第 26 节已完成）；~~Gateway 内 LLM / Tool 记录与汇入代码~~（第 27 节已完成）；在真实 Gateway 中验证 | 是 |
 | 收尾 | P1 最终人工评审记录；架构设计定稿；ADR-0002 验证记录；`docs/reviews/P2_report.md` | 否 |
 
 预算 Guard、并发恢复和跨进程预算治理保持 Spike 级实现，正式治理随 P3 Orchestrator 与 Trace 一起实现。
@@ -1004,6 +1004,61 @@ Docker Linux Engine **29.9.3** 已可用。使用固定版官方配置推荐的 
 
 - DeerFlow `messages` / `custom` 事件的真实字段形状（归一化按 v2.2.0 源码阅读编写）。
 - `DeerFlowRunGateway` 经 BFF 的真实运行、恢复和取消；状态映射只用桩和 MockTransport 测试；运行的恢复段只保存在进程内存，重启后跟随原命令（P3 持久化）。
-- `build_context` 尚未接入 Adapter 提交路径，真实压缩保真未测。
+- `build_context` 尚未接入 Adapter 提交路径（已在第 27 节接入），真实压缩保真未测。
 - Gateway 内 LLM / Tool Span；Trace 只存在内存，正式 `trace` schema、保留策略和 Viewer 属于 P3。
 - 评测题未经另一家模型独立重做和人工审核，不能用于正式模型比较。
+
+## 27. 公司电脑补充工作（2026-12-25）
+
+第 26 节当时写“公司电脑能做的已全部完成”，这个判断不对：还有几项不需要 Docker，本节补上。同样**没有启动 DeerFlow，没有模型调用，没有新增费用**。上游行为的依据是固定提交的源码，不是实际运行。
+
+| 内容 | 代码 / 文档 | 提交 |
+|---|---|---|
+| 修正上游事件的两处错误和一处泄漏 | `src/mis/adapters/`、`src/mis/bff/` | `3155a49` |
+| `build_context` 接入任务提交路径 | `src/mis/context/delivery.py` | `9dec3dc` |
+| Gateway 内 LLM / Tool 调用记入运行 Trace | `src/mis/agents/native_trace.py`、`src/mis/trace/gateway.py` | `1ed02b2` |
+| 锁定依赖许可证登记 | [P2_license_inventory.md](P2_license_inventory.md) | `29a5c61` |
+| DeerMem 复用或回退结论草案 | [P2_deermem_reuse.md](P2_deermem_reuse.md) | `61c305a` |
+| 第二个任务包草案和 19 道 T05 / T08 题 | `fixtures/raman_532_teaching/`、`fixtures/eval_l1/raman_532_teaching/` | `e2211b1` |
+
+### 27.1 对照源码发现的问题（已修）
+
+演示模式的事件是 MIS 自己造的，所以没有暴露这些问题：
+
+- 提交运行时没有指定 `stream_mode`，上游默认只发 `values`，MIS 会收不到助手文本和子任务事件。现在明确请求 `messages-tuple` 和 `custom`。
+- 上游的 `task_*` 事件不带角色名，页面上的角色会一直是 unknown。现在从任务描述里取角色，并按 `task_id` 记住。
+- 上游标记为“不在界面显示”的内部消息会被转发给前端。现在丢弃。
+
+### 27.2 业务上下文怎样送达
+
+- Copilot 的上下文包放在本次运行的用户消息里。固定版的压缩会逐字保留最近一条用户消息，而过长的摘要会被从中间截短，所以硬约束不能只靠摘要保存。
+- Specialist 的上下文包只放进它自己的任务，不进 Lead 的消息。只有走任务清单的路径能保证这一点；Lead 自行分派时，提示词由 Lead 编写。
+- 上下文包的 Hash 计入命令指纹；角色、Brief、基线或运行不匹配的包，在任何网络请求之前就会被拒绝。
+- `lost_facts` 用来检查压缩后的 Checkpoint 是否丢了固定事实，等真实运行时使用。
+
+### 27.3 Gateway 侧 Trace
+
+`TraceMiddleware` 用官方中间件接口记录每次模型和工具调用：模型、Token 用量、工具名、耗时、错误类型，以及脱敏后的内容。每个上游运行写一个文件，MIS 在运行结束后按命令账本找到对应的上游运行，把记录并入同一个 trace：Lead 的调用挂在运行下，Specialist 的调用挂在各自任务下。
+
+在 Gateway 配置里启用（两边指向同一目录，不要放在仓库里）：
+
+```yaml
+extensions:
+  middlewares:
+    - class: mis.agents.native_trace:TraceMiddleware
+      kwargs: {spool_dir: <目录>}
+```
+
+MIS 侧设置 `MIS_TRACE_SPOOL_DIR` 为同一目录。记录失败只写日志，不影响运行。文件方式只用于 P2，P3 换成正式的 `trace` schema。
+
+### 27.4 验证与限制
+
+- 本机完整测试 395 passed、2 skipped，另有 35 个连不上测试库的错误，以 Docker CI 为准；截至 `61c305a` 的各次 CI 均通过。
+- 新增 `tests/test_native_middlewares.py`：在真实 LangChain Agent 图里（版本与 DeerFlow 锁定的一致，模型是假的）运行 Trace 中间件和补派中间件。CI 每次都跑，本机跳过。它不等于在 DeerFlow 里运行过。
+- 仍需在真实 Gateway 中确认：事件形状、中间件在 Lead 和 Specialist 上都生效、压缩保真、恢复段的 Trace 归属。BFF 重启后不记得恢复段，对应的 Trace 会缺失，P3 持久化时解决。
+- Trace 中间件在上游几个会改写请求的中间件外层，记录到的输入可能与最终发给模型的请求略有差别。
+
+联调时重点观察（已知，未处理）：
+
+- 每个文本片段都是一条事件，长回答可能超出内存事件日志的 1000 条窗口，触发页面重新同步。
+- 如果 BFF 在 `task_started` 之后重启，而上游没有重放该事件，角色会显示 unknown。
