@@ -30,6 +30,8 @@ def load_raw_assignments(values):
             e["project_id"] != brief["project_id"] for e in value["evidence"]
         ):
             raise ValueError("cross-project or missing evidence")
+        if "context" in value and not (isinstance(value["context"], str) and value["context"]):
+            raise ValueError("assignment context must be rendered text")
         result[role] = value
     if len(scopes) != 1:
         raise ValueError("bundle scope mismatch")

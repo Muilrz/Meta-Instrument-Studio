@@ -12,8 +12,8 @@ raised for the Copilot to split the task; only optional evidence excerpts are
 dropped, and each drop is listed in ``omitted``. Token counts are a
 conservative estimate (``ESTIMATOR``), not the model tokenizer.
 
-Not yet wired into the Adapter's submission path, which still sends the brief
-payload verified in P2; the live compression check runs on a Docker machine.
+``mis.context.delivery`` puts the package into the submission path; the live
+compression check still needs a real Gateway.
 """
 
 from __future__ import annotations

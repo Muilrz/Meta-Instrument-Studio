@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from sqlalchemy.engine import Engine
 
@@ -26,6 +26,7 @@ from mis.adapters.deerflow import DeerFlowClient, RunEvent, normalize_status
 from mis.adapters.task_store import CallBudget, CommandIntent, PostgresTaskRunLinkStore
 from mis.adapters.task_submission import DurableTaskSubmission
 from mis.bff.runs import RunRecord
+from mis.context import ContextPackage
 from mis.schemas.evidence import Evidence
 from mis.schemas.questions import UserQuestion
 from mis.schemas.tasks import AgentTaskBrief
@@ -39,11 +40,13 @@ class DeerFlowRunGateway:
         *,
         config_sha256: str,
         budget: CallBudget,
+        context_factory: Callable[[AgentTaskBrief, str], ContextPackage] | None = None,
     ):
         self.client = client
         self.engine = engine
         self.config_sha256 = config_sha256
         self.budget = budget
+        self.context_factory = context_factory
         self.submission = DurableTaskSubmission(engine)
         self._segments: dict[tuple[str, str], str] = {}
         self._cancelled: set[tuple[str, str]] = set()
@@ -61,6 +64,8 @@ class DeerFlowRunGateway:
             return self._store(connection).get_command(project_id, command_id)
 
     def start(self, brief: AgentTaskBrief, run_id: str) -> RunRecord:
+        # Built first: missing facts or an oversized package must fail before any I/O.
+        context = self.context_factory(brief, run_id) if self.context_factory else None
         thread = self.client.create_thread(brief.project_id, brief.id, f"thr-{brief.id}")
         self.submission.submit(
             self.client,
@@ -70,6 +75,7 @@ class DeerFlowRunGateway:
             idempotency_key=f"mis:{run_id}",
             config_sha256=self.config_sha256,
             budget=self.budget,
+            context=context,
         )
         return RunRecord(brief.project_id, run_id, thread.thread_id, brief.id)
 

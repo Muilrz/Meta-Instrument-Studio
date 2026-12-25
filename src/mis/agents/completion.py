@@ -11,6 +11,8 @@ from mis.schemas.tasks import AgentTaskBrief
 class AssignedTask:
     brief: AgentTaskBrief
     evidence: tuple[Evidence, ...]
+    # Rendered Specialist package from mis.context.specialist_context, if any.
+    context: str | None = None
 
     def __post_init__(self):
         if self.brief.status == "stale" or not self.evidence:
@@ -24,6 +26,7 @@ class AssignedTask:
         return {
             "brief": self.brief.model_dump(mode="json"),
             "evidence": [e.model_dump(mode="json") for e in self.evidence],
+            **({"context": self.context} if self.context is not None else {}),
         }
 
     @classmethod
@@ -31,6 +34,7 @@ class AssignedTask:
         return cls(
             AgentTaskBrief.model_validate(value["brief"]),
             tuple(Evidence.model_validate(e) for e in value["evidence"]),
+            value.get("context"),
         )
 
     def prompt(self):

@@ -9,6 +9,7 @@ from mis.context.builder import (
     estimate_tokens,
     render_context,
 )
+from mis.context.delivery import lead_context, lost_facts, specialist_context
 
 __all__ = [
     "ContextBudgetError",
@@ -17,5 +18,8 @@ __all__ = [
     "build_context",
     "check_fidelity",
     "estimate_tokens",
+    "lead_context",
+    "lost_facts",
     "render_context",
+    "specialist_context",
 ]

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from mis.adapters.deerflow import DeerFlowClient, RunBinding, RunEvent, RunResult, ThreadBinding
+from mis.context import ContextPackage, lead_context
 from mis.schemas.artifacts import AgentArtifact
 from mis.schemas.tasks import AgentTaskBrief
 
@@ -69,6 +70,7 @@ def start_task_run(
     run_id: str,
     *,
     idempotency_key: str,
+    context: ContextPackage | None = None,
 ) -> tuple[RunResult, TaskRunLink]:
     """Submit a trusted brief to Copilot; role routing belongs to native Runtime.
 
@@ -79,11 +81,12 @@ def start_task_run(
     check_thread(brief, thread)
     if brief.status == "stale":
         raise ValueError("stale brief rejected")
+    extra = {} if context is None else {"mis_context": lead_context(context, brief, run_id)}
     # A locally supplied binding is not evidence that the remote Thread owns
     # this project/brief. Verify before a model can read its persisted history.
     client.get_thread(thread)
     content = json.dumps(
-        {"mis_task_brief": brief_payload(brief), "brief_sha256": brief_hash(brief)},
+        {"mis_task_brief": brief_payload(brief), "brief_sha256": brief_hash(brief), **extra},
         ensure_ascii=False,
         sort_keys=True,
     )

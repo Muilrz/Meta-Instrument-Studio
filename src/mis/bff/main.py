@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from mis.bff.app import BffSettings, create_app
 from mis.bff.event_log import EnginePostgresEventLog, InMemoryEventLog
 from mis.bff.runs import PumpManager, RunService
+from mis.context import TokenBudget, build_context
 from mis.project_service.db import ROOT
 from mis.trace.runs import RunTracer, TracingEventLog
 from mis.trace.tracer import MisTracer
@@ -75,9 +76,10 @@ def build_deerflow(config: dict[str, str]) -> FastAPI:
         int(config.get("MIS_BFF_MAX_OUTPUT_TOKENS", "7168")),
         Decimal(config.get("MIS_BFF_RESERVED_USD", "0.0723184")),
     )
-    client = DeerFlowClient(config["DEERFLOW_BASE_URL"], token=config["DEERFLOW_TOKEN"])
-    gateway = DeerFlowRunGateway(
-        client, engine, config_sha256=config["MIS_BFF_CONFIG_SHA256"], budget=budget
+    token_budget = TokenBudget(
+        context_limit=int(config.get("MIS_BFF_CONTEXT_TOKENS", "98192")),
+        output_reserve=1024,
+        fixed_instructions=2000,
     )
 
     @contextmanager
@@ -85,6 +87,20 @@ def build_deerflow(config: dict[str, str]) -> FastAPI:
         with Session(engine) as session, session.begin():
             yield ProjectService(session)
 
+    def context_for(brief, run_id):
+        with reader_scope() as reader:
+            return build_context(
+                reader, brief.project_id, "copilot", brief, token_budget, run_id=run_id
+            )
+
+    client = DeerFlowClient(config["DEERFLOW_BASE_URL"], token=config["DEERFLOW_TOKEN"])
+    gateway = DeerFlowRunGateway(
+        client,
+        engine,
+        config_sha256=config["MIS_BFF_CONFIG_SHA256"],
+        budget=budget,
+        context_factory=context_for,
+    )
     tracer, run_tracer = _tracing()
     service = RunService(
         gateway,

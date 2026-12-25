@@ -15,6 +15,7 @@ from mis.adapters.task_store import (
     CommandRecord,
     PostgresTaskRunLinkStore,
 )
+from mis.context import ContextPackage, lead_context
 from mis.schemas.tasks import AgentTaskBrief
 
 
@@ -41,6 +42,7 @@ class DurableTaskSubmission:
         idempotency_key: str,
         config_sha256: str,
         budget: CallBudget,
+        context: ContextPackage | None = None,
     ) -> CommandRecord:
         check_thread(brief, thread)
         if brief.status == "stale":
@@ -56,6 +58,9 @@ class DurableTaskSubmission:
             "agent_name": "project-copilot",
             "subagent_enabled": True,
         }
+        if context is not None:
+            # The model input changes with the package, so the command does too.
+            command["context_sha256"] = lead_context(context, brief, run_id)["content_sha256"]
         fingerprint = hashlib.sha256(
             json.dumps(command, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
@@ -78,7 +83,9 @@ class DurableTaskSubmission:
         # leaves a reloadable command that cannot be implicitly submitted again.
         with self.engine.begin() as connection:
             self.store_factory(connection).mark_uncertain(thread.project_id, run_id)
-        result, _ = start_task_run(client, brief, thread, run_id, idempotency_key=idempotency_key)
+        result, _ = start_task_run(
+            client, brief, thread, run_id, idempotency_key=idempotency_key, context=context
+        )
         with self.engine.begin() as connection:
             return self.store_factory(connection).reconcile(thread.project_id, run_id, result)
 
