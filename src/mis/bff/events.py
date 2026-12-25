@@ -32,6 +32,11 @@ from mis.schemas.base import Model, Text, now
 
 SCHEMA_VERSION = 1
 MAX_TEXT_CHARS = 4000
+# Deltas are written in batches, not per model token. Boundaries depend only on
+# the text, so replaying the same stream produces the same events.
+BATCH_CHARS = 400
+BATCH_SENTENCE_CHARS = 80
+SENTENCE_ENDS = ("\n", "。", "！", "？", ". ", "! ", "? ")
 
 EventType = Literal[
     "run.started",
@@ -170,6 +175,57 @@ def normalize_runtime_event(
         )
     # metadata, values, updates, debug and unknown events stay internal.
     return None
+
+
+def _message_id(event: RunEvent) -> str | None:
+    chunk = event.data[0] if isinstance(event.data, list) and event.data else event.data
+    return chunk.get("id") if isinstance(chunk, dict) else None
+
+
+class DeltaBatcher:
+    """Joins the token chunks of one assistant message into fewer events.
+
+    ``seen`` outlives one stream: chunks already written are skipped when the
+    upstream replays them, even if its buffer now starts later than before.
+    """
+
+    def __init__(self, seen: set[str]):
+        self._seen = seen
+        self._chunks: list[EventDraft] = []
+        self._message: str | None = None
+        self._size = 0
+
+    def add(self, event: RunEvent, draft: EventDraft) -> list[EventDraft]:
+        """Drafts ready to be written, in upstream order."""
+        if draft.event_type != "message.delta":
+            return [*self.flush(), draft]
+        if draft.source_key is not None and draft.source_key in self._seen:
+            return []
+        text, message = str(draft.payload["text"]), _message_id(event)
+        ready = []
+        if message != self._message or self._size + len(text) > MAX_TEXT_CHARS:
+            ready = self.flush()
+        self._message = message
+        self._chunks.append(draft)
+        self._size += len(text)
+        if self._size >= BATCH_CHARS or (
+            self._size >= BATCH_SENTENCE_CHARS and text.endswith(SENTENCE_ENDS)
+        ):
+            ready += self.flush()
+        return ready
+
+    def flush(self) -> list[EventDraft]:
+        chunks, self._chunks, self._size = self._chunks, [], 0
+        if not chunks:
+            return []
+        keys = [chunk.source_key for chunk in chunks]
+        key = None
+        if None not in keys:
+            self._seen.update(keys)
+            digest = hashlib.sha256("\n".join(keys).encode("utf-8")).hexdigest()
+            key = "deerflow:batch:" + digest
+        text = "".join(str(chunk.payload["text"]) for chunk in chunks)
+        return [chunks[0].model_copy(update={"payload": {"text": text}, "source_key": key})]
 
 
 def run_started(run_id: str) -> EventDraft:

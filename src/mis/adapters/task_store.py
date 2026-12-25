@@ -288,6 +288,17 @@ class PostgresTaskRunLinkStore:
     def get_command(self, project_id: str, run_id: str) -> CommandRecord:
         return self._read(project_id, run_id)
 
+    def resume_run_ids(self, project_id: str, run_id: str) -> tuple[str, ...]:
+        """A4 resume commands ``<run>-r-<question>``; question ULIDs give their order."""
+        column = run_commands.c.run_id
+        rows = self.connection.execute(
+            select(column).where(
+                run_commands.c.project_id == project_id,
+                column.startswith(f"{run_id}-r-", autoescape=True),
+            )
+        ).scalars()
+        return tuple(sorted(rows))
+
     def get(self, project_id: str, run_id: str) -> TaskRunLink:
         return self.get_command(project_id, run_id).link
 

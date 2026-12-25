@@ -6,8 +6,8 @@ spikes: durable submission, read-only reconciliation, A4 status reconciliation
 and the resume POST.
 
 Limitations kept explicit for P2:
-- the active resume segment of a run is remembered in process memory only; after
-  a restart status follows the original command until P3 persists MIS runs;
+- the active resume segment is cached per process and read back from the command
+  ledger after a restart; P3 replaces this with persisted MIS runs;
 - cancellation is inferred as ``cancelled`` only for cancels issued by this
   process; otherwise an interrupted run without a pending question is ``unknown``.
 """
@@ -48,7 +48,6 @@ class DeerFlowRunGateway:
         self.budget = budget
         self.context_factory = context_factory
         self.submission = DurableTaskSubmission(engine)
-        self._segments: dict[tuple[str, str], str] = {}
         self._history: dict[tuple[str, str], list[str]] = {}
         self._cancelled: set[tuple[str, str]] = set()
         self._lock = threading.Lock()
@@ -56,9 +55,19 @@ class DeerFlowRunGateway:
     def _store(self, connection):
         return PostgresTaskRunLinkStore(connection)
 
-    def _command_id(self, record: RunRecord) -> str:
+    def _resumes(self, record: RunRecord) -> tuple[str, ...]:
+        """Resume commands in order; the ledger is read once per run and process."""
+        key = (record.project_id, record.run_id)
         with self._lock:
-            return self._segments.get((record.project_id, record.run_id), record.run_id)
+            if key in self._history:
+                return tuple(self._history[key])
+        with self.engine.begin() as connection:
+            stored = self._store(connection).resume_run_ids(*key)
+        with self._lock:
+            return tuple(self._history.setdefault(key, list(stored)))
+
+    def _command_id(self, record: RunRecord) -> str:
+        return (record.run_id, *self._resumes(record))[-1]
 
     def _command(self, project_id: str, command_id: str):
         with self.engine.begin() as connection:
@@ -179,18 +188,14 @@ class DeerFlowRunGateway:
 
     def upstream_run_ids(self, record: RunRecord) -> tuple[str, ...]:
         """Upstream runs of this MIS run: the first command plus known resumes."""
-        with self._lock:
-            commands = [
-                record.run_id,
-                *self._history.get((record.project_id, record.run_id), ()),
-            ]
+        commands = (record.run_id, *self._resumes(record))
         found = (self._command(record.project_id, c).upstream_run_id for c in commands)
         return tuple(upstream for upstream in found if upstream is not None)
 
     def _follow(self, record: RunRecord, command_id: str) -> None:
+        self._resumes(record)
         with self._lock:
-            history = self._history.setdefault((record.project_id, record.run_id), [])
+            history = self._history[(record.project_id, record.run_id)]
             if command_id not in history:
                 history.append(command_id)
-            self._segments[(record.project_id, record.run_id)] = command_id
             self._cancelled.discard((record.project_id, record.run_id))

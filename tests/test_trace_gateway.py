@@ -111,7 +111,8 @@ def test_gateway_names_first_and_resumed_upstream_runs():
         "run_1-r-z": CommandRecord(command("run_1-r-z").intent, "uncertain"),
     }
     gw = gateway(FakeStore(commands), state_handler([]))
-    assert gw.upstream_run_ids(RECORD) == ("dr1",)
+    # Read back from the ledger, so a restarted BFF still names the resumed run.
+    assert gw.upstream_run_ids(RECORD) == ("dr1", "dr2")
     for resumed in ("run_1-r-q", "run_1-r-q", "run_1-r-z"):
         gw._follow(RECORD, resumed)
     assert gw.upstream_run_ids(RECORD) == ("dr1", "dr2")

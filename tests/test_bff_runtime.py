@@ -39,6 +39,10 @@ class FakeStore:
     def get_command(self, project_id, run_id):
         return self.commands[run_id]
 
+    def resume_run_ids(self, project_id, run_id):
+        self.reads = getattr(self, "reads", 0) + 1
+        return tuple(sorted(c for c in self.commands if c.startswith(f"{run_id}-r-")))
+
     def begin_intent(self, intent):
         self.calls.append(("begin", intent.run_id))
         created = intent.run_id not in self.commands
@@ -191,6 +195,20 @@ def test_resume_records_intent_before_post_and_follows_segment():
     store.calls.clear()
     gw.resume(RECORD, question, evidence)
     assert store.calls == []  # existing resume command: never resend
+
+
+def test_restarted_gateway_follows_the_latest_resume_from_the_ledger():
+    commands = {
+        "run_1": command(state="completed", runtime="success"),
+        "run_1-r-que_1": command("run_1-r-que_1", state="completed", upstream="dr2"),
+        "run_1-r-que_2": command("run_1-r-que_2", upstream="dr3", runtime="running"),
+        "run_10-r-que_9": command("run_10-r-que_9", upstream="dr9"),
+    }
+    store = FakeStore(commands)
+    gw = gateway(store, state_handler([]))
+    assert gw.status(RECORD, pending_question_id=None) == "running"
+    assert gw.upstream_run_ids(RECORD) == ("dr1", "dr2", "dr3")
+    assert store.reads == 1
 
 
 def test_resume_rejects_unexpected_checkpoint_shape():

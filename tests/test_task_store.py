@@ -309,3 +309,19 @@ def test_strictly_zero_budget_records_no_model_authorization():
     }
     with pytest.raises(ValueError):
         CallBudget(0, 1000, 1000, Decimal("0"))
+
+
+def test_resume_lookup_is_scoped_to_one_run_and_project():
+    class Connection:
+        dialect = postgresql.dialect()
+
+        def execute(self, statement):
+            self.sql = statement.compile(dialect=self.dialect)
+            return SimpleNamespace(scalars=lambda: ["r_1-r-q2", "r_1-r-q1"])
+
+    connection = Connection()
+    store = PostgresTaskRunLinkStore(connection)
+    assert store.resume_run_ids("p", "r_1") == ("r_1-r-q1", "r_1-r-q2")
+    # The underscore of a run id must not act as a LIKE wildcard.
+    assert set(connection.sql.params.values()) >= {"p", "r/_1-r-"}
+    assert "ESCAPE '/'" in str(connection.sql)

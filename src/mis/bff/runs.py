@@ -20,7 +20,10 @@ from mis.adapters.deerflow import DeerFlowError, RunEvent
 from mis.bff.event_log import EventLog, RunScope
 from mis.bff.events import (
     RECONCILE,
+    ROLES,
     TERMINAL_EVENTS,
+    DeltaBatcher,
+    RunEventEnvelope,
     artifact_created,
     human_required,
     normalize_runtime_event,
@@ -112,6 +115,7 @@ class RunService:
         # Optional C1 hook with ``answered(scope, question, evidence)``.
         self.observer = observer
         self._last_status: dict[tuple[str, str], str] = {}
+        self._streamed: dict[tuple[str, str], set[str]] = {}
         self._lock = threading.Lock()
 
     def start(self, project_id: str, brief_id: str) -> dict[str, Any]:
@@ -130,8 +134,14 @@ class RunService:
             if q.run_id == record.run_id and q.status == "open"
         ]
 
-    def snapshot(self, project_id: str, run_id: str) -> dict[str, Any]:
-        """Authoritative status plus the replay cursor; appends changes as events."""
+    def snapshot(
+        self, project_id: str, run_id: str, *, tail: DeltaBatcher | None = None
+    ) -> dict[str, Any]:
+        """Authoritative status plus the replay cursor; appends changes as events.
+
+        ``tail`` holds text of a broken stream. It is written only if the run has
+        ended, because otherwise the next pump reads it again from upstream.
+        """
         record = self.gateway.lookup(project_id, run_id)
         with self.reader_scope() as reader:
             questions = self._open_questions(reader, record)
@@ -142,6 +152,9 @@ class RunService:
             self.events.append(
                 record.scope, human_required(question.id, question.question, question.options)
             )
+        if tail is not None and status in TERMINAL_STATUSES:
+            for draft in tail.flush():
+                self.events.append(record.scope, draft)
         key = (project_id, run_id)
         with self._lock:
             changed = self._last_status.get(key) != status
@@ -165,35 +178,54 @@ class RunService:
         self.gateway.cancel(record)
         return self.snapshot(project_id, run_id)
 
-    def is_terminal(self, project_id: str, run_id: str) -> bool:
-        page = self.events.read(project_id, run_id, after=0, limit=500)
+    def _logged(self, project_id: str, run_id: str) -> Iterator[RunEventEnvelope]:
+        after = 0
         while True:
-            if any(e.event_type in TERMINAL_EVENTS for e in page.events):
-                return True
+            page = self.events.read(project_id, run_id, after=after, limit=500)
+            yield from page.events
             if not page.events or page.events[-1].sequence >= page.last_sequence:
-                return False
-            page = self.events.read(project_id, run_id, after=page.events[-1].sequence, limit=500)
+                return
+            after = page.events[-1].sequence
+
+    def is_terminal(self, project_id: str, run_id: str) -> bool:
+        return any(e.event_type in TERMINAL_EVENTS for e in self._logged(project_id, run_id))
+
+    def _known_roles(self, project_id: str, run_id: str) -> dict[str, str]:
+        """Roles already logged: a replay may no longer contain ``task_started``."""
+        return {
+            e.task_id: str(e.payload["role"])
+            for e in self._logged(project_id, run_id)
+            if e.event_type == "task.updated"
+            and e.task_id is not None
+            and e.payload.get("role") in ROLES
+        }
 
     def pump(self, project_id: str, run_id: str, *, max_seconds: float = 600) -> None:
         """Copy normalized upstream events into the log, then reconcile once."""
         record = self.gateway.lookup(project_id, run_id)
         first = True
-        roles: dict[str, str] = {}
+        roles = self._known_roles(project_id, run_id)
+        with self._lock:
+            streamed = self._streamed.setdefault((project_id, run_id), set())
+        batcher = DeltaBatcher(streamed)
         try:
             for event in self.gateway.events(record, max_seconds=max_seconds):
                 draft = normalize_runtime_event(event, roles)
                 if draft == RECONCILE:
+                    for text in batcher.flush():
+                        self.events.append(record.scope, text)
                     break
                 if first:
                     # One authoritative read so clients see queued -> running.
                     first = False
                     self.snapshot(project_id, run_id)
                 if draft is not None:
-                    self.events.append(record.scope, draft)
+                    for ready in batcher.add(event, draft):
+                        self.events.append(record.scope, ready)
         except DeerFlowError as exc:
             # Transport problems never decide the run outcome; reconcile instead.
             log.warning("run %s event stream stopped: %s", run_id, exc.kind)
-        self.snapshot(project_id, run_id)
+        self.snapshot(project_id, run_id, tail=batcher)
 
     def record_artifact(self, artifact: AgentArtifact, task_id: str | None = None) -> None:
         """Call after the receiving boundary stored a draft; never from SSE content."""
